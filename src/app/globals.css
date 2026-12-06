@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+:root {
+  --background: #05080f;
+  --surface: #0a1220;
+  --foreground: #dbe7f3;
+  --muted: #7d8fa6;
+  --accent: #22d3ee;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(34, 211, 238, 0.08), transparent 60%),
+    var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/* Panel with a thin cyan border and a soft glow. */
+.hud-panel {
+  background: color-mix(in oklab, var(--surface) 88%, transparent);
+  border: 1px solid rgba(34, 211, 238, 0.18);
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px rgba(34, 211, 238, 0.03) inset,
+    0 0 24px -12px rgba(34, 211, 238, 0.35);
+}
+
+.hud-label {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.glow-text {
+  text-shadow: 0 0 18px rgba(34, 211, 238, 0.45);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pulse-dot {
+    animation: pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+}
+
+/* Syntax colors for code blocks (highlight.js classes), tuned to the HUD palette. */
+.hljs-keyword, .hljs-selector-tag, .hljs-built_in, .hljs-literal { color: #c792ea; }
+.hljs-string, .hljs-attr-value, .hljs-template-tag, .hljs-regexp { color: #a5e3a0; }
+.hljs-number, .hljs-symbol, .hljs-bullet { color: #f7b267; }
+.hljs-comment, .hljs-quote { color: #6b7d94; font-style: italic; }
+.hljs-title, .hljs-title.function_, .hljs-section { color: #67e8f9; }
+.hljs-type, .hljs-title.class_, .hljs-class .hljs-title { color: #fcd34d; }
+.hljs-attr, .hljs-variable, .hljs-property, .hljs-params { color: #dbe7f3; }
+.hljs-meta, .hljs-tag, .hljs-name { color: #7dd3fc; }
+.hljs-deletion { color: #fca5a5; }
+.hljs-addition { color: #86efac; }
+
+/* Weather globe pins */
+.globe-pin {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: var(--accent);
+  border: 2px solid #e6fbff;
+  box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.25), 0 0 24px rgba(34, 211, 238, 0.9);
+}
+.globe-fav {
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  background: #fde68a;
+  box-shadow: 0 0 12px rgba(253, 230, 138, 0.8);
+  transition: transform 150ms ease-out;
+}
+.globe-fav:hover {
+  transform: scale(1.6);
+}
