@@ -132,6 +132,16 @@ a sync creates new entries, updates changed ones and removes done ones; it only 
 It runs when you open Jarvis (at most once an hour), via the "Sync" button on `/school`, or when you ask Jarvis
 (`sync_school_calendar`). Code: `src/lib/jarvis/school-calendar.ts`, route `POST /api/calendar/school-sync`.
 
+### Morning briefing
+
+Every morning (Vercel Cron `/api/cron/briefing`, 05:00 UTC = 06:00-07:00 in Zurich, Hobby crons fire within the hour)
+Jarvis writes a short briefing from real data: weather (`DEFAULT_CITY`), today's Apple Calendar events (without the
+school calendar), and school (overdue submissions, deadlines in the next 3 days, exams in the next 14 days with a
+study tip). It is stored in `briefings` (migration `0006_briefings.sql`) and posted as a chat "☀️ Briefing · <day>",
+so you can ask follow-up questions. The dashboard shows it at the top; if the cron has not run yet, opening the
+dashboard writes it. "Refresh" writes a fresh one; in the chat ask "what's my briefing?" (`get_morning_briefing`).
+Code: `src/lib/jarvis/briefing.ts`. Optional env: `BRIEFING_TIME_ZONE` (default `Europe/Zurich`).
+
 ### Adding a new tool (later: reminders, email)
 
 1. Create `src/lib/jarvis/tools/<name>.ts` exporting a `JarvisTool` (see `weather.ts`).

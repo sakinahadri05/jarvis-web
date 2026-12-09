@@ -1,18 +1,15 @@
+import { checkCron } from "@/lib/cron";
 import { adminClient, ownerId } from "@/lib/supabase/admin";
 import { calendarConfigured } from "@/lib/jarvis/calendar";
 import { syncSchoolCalendar } from "@/lib/jarvis/school-calendar";
 
 // Daily background job, called by Vercel Cron (see vercel.json). Vercel sends
 // "Authorization: Bearer <CRON_SECRET>" when the CRON_SECRET environment variable is set.
-// Later the morning briefing and other daily work go here too.
 export const maxDuration = 120;
 
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return Response.json({ error: "CRON_SECRET is not set." }, { status: 500 });
-  if (request.headers.get("authorization") !== `Bearer ${secret}`) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const denied = checkCron(request);
+  if (denied) return denied;
 
   const admin = adminClient();
   if (!admin) return Response.json({ error: "SUPABASE_SERVICE_ROLE_KEY is not set." }, { status: 500 });

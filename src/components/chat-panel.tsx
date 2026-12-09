@@ -148,6 +148,18 @@ export function ChatPanel({ coords, sidebarTop }: { coords?: Coords; sidebarTop:
     };
   }, [openConversation]);
 
+  // Other dashboard widgets (e.g. the briefing) can open a chat here.
+  useEffect(() => {
+    function onOpen(e: Event) {
+      const id = (e as CustomEvent<string>).detail;
+      if (typeof id !== "string") return;
+      loadConversations();
+      openConversation(id);
+    }
+    window.addEventListener("jarvis:open-conversation", onOpen);
+    return () => window.removeEventListener("jarvis:open-conversation", onOpen);
+  }, [loadConversations, openConversation]);
+
   // Keep the newest message in view.
   useEffect(() => {
     const el = scrollRef.current;

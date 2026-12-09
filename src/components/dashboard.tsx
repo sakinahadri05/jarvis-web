@@ -8,6 +8,7 @@ import { ChatPanel } from "./chat-panel";
 import { WeatherWidget } from "./weather-widget";
 import { SchoolWidget } from "./school-widget";
 import { CalendarWidget } from "./calendar-widget";
+import { BriefingWidget } from "./briefing-widget";
 import { useLocation } from "./use-location";
 
 export function Dashboard() {
@@ -73,6 +74,7 @@ export function Dashboard() {
         coords={location.coords}
         sidebarTop={
           <div className="flex flex-col gap-3">
+            <BriefingWidget />
             <WeatherWidget location={location} />
             <CalendarWidget />
             <SchoolWidget />

@@ -6,10 +6,11 @@ import { forgetTool, rememberTool, updateMemoryTool } from "./memory";
 import { schoolTool } from "./school";
 import { calendarEventsTool, createCalendarEventTool } from "./calendar";
 import { syncSchoolCalendarTool } from "./school-calendar";
+import { briefingTool } from "./briefing";
 
 // Register new tools here (calendar, reminders, email, ...).
 const TOOLS: JarvisTool[] = [weatherTool, imageTool, rememberTool, updateMemoryTool, forgetTool, schoolTool,
-  calendarEventsTool, createCalendarEventTool, syncSchoolCalendarTool];
+  calendarEventsTool, createCalendarEventTool, syncSchoolCalendarTool, briefingTool];
 
 const byName = new Map(TOOLS.map((t) => [t.name, t]));
 

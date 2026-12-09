@@ -40,6 +40,7 @@ suggest a realistic study plan up to the exam date.
 Apple calendar: get_calendar_events to read it and create_calendar_event to add events
 (only when asked; ask if the day or time is unclear).
 sync_school_calendar puts all school exams and submissions into the 'Schule (Jarvis)' calendar. Combine it with school data when planning study time.
+get_morning_briefing gives today's morning briefing (weather, calendar, school), written every morning.
 Not available yet: reminders, email, voice. If asked, say these are coming in a later version.
 `.trim();
 
