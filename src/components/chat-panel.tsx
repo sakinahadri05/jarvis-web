@@ -270,7 +270,7 @@ export function ChatPanel({ coords, sidebarTop }: { coords?: Coords; sidebarTop:
           <li
             key={c.id}
             className={`group flex items-center rounded-md transition-colors ${
-              c.id === activeId ? "bg-accent/10" : "hover:bg-white/5"
+              c.id === activeId ? "bg-accent/10" : "hover:bg-fill"
             }`}
           >
             <button
@@ -287,7 +287,7 @@ export function ChatPanel({ coords, sidebarTop }: { coords?: Coords; sidebarTop:
               disabled={deletingId === c.id}
               aria-label={`Delete conversation: ${c.title}`}
               title="Delete chat"
-              className="mr-1 shrink-0 rounded px-1.5 py-1 text-xs text-muted opacity-100 transition-[opacity,color] hover:text-red-300 focus-visible:opacity-100 disabled:opacity-40 sm:opacity-0 sm:group-hover:opacity-100"
+              className="mr-1 shrink-0 rounded px-1.5 py-1 text-xs text-muted opacity-100 transition-[opacity,color] hover:text-danger focus-visible:opacity-100 disabled:opacity-40 sm:opacity-0 sm:group-hover:opacity-100"
             >
               {deletingId === c.id ? "..." : "✕"}
             </button>
@@ -298,7 +298,7 @@ export function ChatPanel({ coords, sidebarTop }: { coords?: Coords; sidebarTop:
         <button
           onClick={deleteAllConversations}
           disabled={deletingId !== null}
-          className="mt-1 self-end px-2 py-1 text-xs text-muted transition-colors hover:text-red-300 disabled:opacity-40"
+          className="mt-1 self-end px-2 py-1 text-xs text-muted transition-colors hover:text-danger disabled:opacity-40"
         >
           Delete all chats
         </button>
@@ -313,7 +313,7 @@ export function ChatPanel({ coords, sidebarTop }: { coords?: Coords; sidebarTop:
         <div className="flex gap-2 md:hidden">
           <button
             onClick={() => setShowHistory((v) => !v)}
-            className="flex-1 rounded-lg border border-white/10 py-2 text-sm text-muted"
+            className="flex-1 rounded-lg border border-line py-2 text-sm text-muted"
             aria-expanded={showHistory}
           >
             {showHistory ? "Hide history" : "Show history"}
@@ -346,14 +346,14 @@ export function ChatPanel({ coords, sidebarTop }: { coords?: Coords; sidebarTop:
             </p>
           )}
           {error && (
-            <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+            <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-danger">
               {error}
             </p>
           )}
         </div>
 
-        <form onSubmit={send} className="border-t border-white/5 p-3">
-          <div className="flex items-end gap-2 rounded-xl border border-white/10 bg-black/30 p-2 focus-within:border-accent/50">
+        <form onSubmit={send} className="border-t border-line-soft p-3">
+          <div className="flex items-end gap-2 rounded-xl border border-line bg-inset p-2 focus-within:border-accent/50">
             <textarea
               ref={inputRef}
               value={input}
@@ -361,13 +361,13 @@ export function ChatPanel({ coords, sidebarTop }: { coords?: Coords; sidebarTop:
               onKeyDown={onKeyDown}
               rows={1}
               maxLength={4000}
-              placeholder="Ask Jarvis..."
+              placeholder="Ask Saki..."
               className="max-h-40 min-h-[2.5rem] flex-1 resize-none bg-transparent px-2 py-2 text-base outline-none field-sizing-content placeholder:text-muted/70"
             />
             <button
               type="submit"
               disabled={streaming || !input.trim()}
-              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-black transition-[opacity,transform] hover:opacity-90 active:scale-[0.97] disabled:opacity-40"
+              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent transition-[opacity,transform] hover:opacity-90 active:scale-[0.97] disabled:opacity-40"
             >
               {streaming ? "..." : "Send"}
             </button>
@@ -389,7 +389,7 @@ function Bubble({ message }: { message: Message }) {
         className={`min-w-0 break-words rounded-2xl px-4 py-2.5 text-[0.95rem] leading-relaxed ${
           isUser
             ? "max-w-[85%] whitespace-pre-wrap rounded-br-md bg-accent/15 text-foreground"
-            : "w-full max-w-[min(100%,48rem)] rounded-bl-md border border-white/5 bg-white/[0.03]"
+            : "w-full max-w-[min(100%,48rem)] rounded-bl-md border border-line-soft bg-fill"
         }`}
       >
         {!message.content ? (
@@ -410,7 +410,7 @@ function EmptyState({ onPick }: { onPick: (text: string) => void }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-5 py-10 text-center">
       <div>
-        <p className="glow-text text-2xl font-light text-accent">How can I help?</p>
+        <p className="text-2xl font-light text-accent">How can I help?</p>
         <p className="mt-1 text-sm text-muted">Ask me anything, or try one of these.</p>
       </div>
       <div className="flex flex-wrap justify-center gap-2">
@@ -418,7 +418,7 @@ function EmptyState({ onPick }: { onPick: (text: string) => void }) {
           <button
             key={s}
             onClick={() => onPick(s)}
-            className="rounded-full border border-white/10 px-3 py-1.5 text-sm text-muted transition-colors hover:border-accent/40 hover:text-foreground"
+            className="rounded-full border border-line px-3 py-1.5 text-sm text-muted transition-colors hover:border-accent/40 hover:text-foreground"
           >
             {s}
           </button>

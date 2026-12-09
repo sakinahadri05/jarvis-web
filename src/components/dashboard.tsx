@@ -10,6 +10,7 @@ import { SchoolWidget } from "./school-widget";
 import { CalendarWidget } from "./calendar-widget";
 import { BriefingWidget } from "./briefing-widget";
 import { useLocation } from "./use-location";
+import { ThemeToggle } from "./theme-toggle";
 
 export function Dashboard() {
   const router = useRouter();
@@ -32,8 +33,8 @@ export function Dashboard() {
     <div className="mx-auto flex h-dvh w-full max-w-6xl flex-col gap-4 p-3 sm:p-5">
       <header className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="glow-text text-xl font-semibold tracking-[0.3em] text-accent">
-            JARVIS
+          <span className="logo text-xl">
+            SAKI
           </span>
           <span className="hidden items-center gap-1.5 sm:flex">
             <span className="pulse-dot size-1.5 rounded-full bg-accent" />
@@ -42,28 +43,29 @@ export function Dashboard() {
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
           <Clock />
+          <ThemeToggle />
           <Link
             href="/school"
-            className="rounded-lg border border-white/10 px-3 py-1.5 text-sm text-muted transition-colors hover:border-accent/40 hover:text-foreground"
+            className="rounded-lg border border-line px-3 py-1.5 text-sm text-muted transition-colors hover:border-accent/40 hover:text-foreground"
           >
             🎓 School
           </Link>
           <Link
             href="/memory"
-            className="rounded-lg border border-white/10 px-3 py-1.5 text-sm text-muted transition-colors hover:border-accent/40 hover:text-foreground"
+            className="rounded-lg border border-line px-3 py-1.5 text-sm text-muted transition-colors hover:border-accent/40 hover:text-foreground"
           >
             🧠 Memory
           </Link>
           <Link
             href="/connections"
-            className="rounded-lg border border-white/10 px-3 py-1.5 text-sm text-muted transition-colors hover:border-accent/40 hover:text-foreground"
+            className="rounded-lg border border-line px-3 py-1.5 text-sm text-muted transition-colors hover:border-accent/40 hover:text-foreground"
           >
             🔗 Connections
           </Link>
           {email && <span className="hidden text-sm text-muted md:inline">{email}</span>}
           <button
             onClick={signOut}
-            className="rounded-lg border border-white/10 px-3 py-1.5 text-sm text-muted transition-colors hover:border-accent/40 hover:text-foreground"
+            className="rounded-lg border border-line px-3 py-1.5 text-sm text-muted transition-colors hover:border-accent/40 hover:text-foreground"
           >
             Sign out
           </button>

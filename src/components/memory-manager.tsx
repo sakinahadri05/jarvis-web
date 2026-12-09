@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { ThemeToggle } from "./theme-toggle";
 
 type Memory = { id: string; content: string; created_at: string; updated_at: string };
 
@@ -109,7 +110,7 @@ export function MemoryManager() {
 
   async function removeAll() {
     if (!memories?.length) return;
-    if (!window.confirm(`Delete all ${memories.length} memories? Jarvis will forget everything about you. This cannot be undone.`)) return;
+    if (!window.confirm(`Delete all ${memories.length} memories? Saki will forget everything about you. This cannot be undone.`)) return;
     setBusy(true);
     const { error } = await createClient()
       .from("memories")
@@ -128,23 +129,26 @@ export function MemoryManager() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 p-3 sm:p-5">
       <header className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Link href="/" className="glow-text text-xl font-semibold tracking-[0.3em] text-accent">
-            JARVIS
+          <Link href="/" className="logo text-xl">
+            SAKI
           </Link>
           <span className="hud-label">Memory</span>
         </div>
-        <Link
-          href="/"
-          className="rounded-lg border border-white/10 px-3 py-1.5 text-sm text-muted transition-colors hover:border-accent/40 hover:text-foreground"
-        >
-          ← Back to chat
-        </Link>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <Link
+            href="/"
+            className="rounded-lg border border-line px-3 py-1.5 text-sm text-muted transition-colors hover:border-accent/40 hover:text-foreground"
+          >
+            ← Back to chat
+          </Link>
+        </div>
       </header>
 
       <section className="hud-panel p-4 sm:p-5">
-        <h1 className="text-lg font-medium">What Jarvis knows about you</h1>
+        <h1 className="text-lg font-medium">What Saki knows about you</h1>
         <p className="mt-1 text-sm text-muted">
-          Jarvis reads these facts at the start of every chat. He adds to them when you tell him
+          Saki reads these facts at the start of every chat and adds to them when you tell
           something worth remembering, or when you say &quot;remember that...&quot;. You can change or
           delete anything here.
         </p>
@@ -164,12 +168,12 @@ export function MemoryManager() {
             }}
             rows={2}
             placeholder={"Add a fact, e.g. I prefer short answers\n(paste many at once: one fact per line)"}
-            className="max-h-80 min-h-[3.25rem] min-w-0 flex-1 resize-y rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-base outline-none field-sizing-content focus:border-accent/60"
+            className="max-h-80 min-h-[3.25rem] min-w-0 flex-1 resize-y rounded-lg border border-line bg-inset px-3 py-2.5 text-base outline-none field-sizing-content focus:border-accent/60"
           />
           <button
             type="submit"
             disabled={busy || !draft.trim()}
-            className="rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-black transition-[opacity,transform] hover:opacity-90 active:scale-[0.97] disabled:opacity-40"
+            className="rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-on-accent transition-[opacity,transform] hover:opacity-90 active:scale-[0.97] disabled:opacity-40"
           >
             {draft.split(/\r?\n/).filter((l) => l.trim()).length > 1 ? "Add all" : "Add"}
           </button>
@@ -181,7 +185,7 @@ export function MemoryManager() {
       </section>
 
       {error && (
-        <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+        <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-danger">
           {error}
         </p>
       )}
@@ -196,7 +200,7 @@ export function MemoryManager() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search..."
-              className="w-40 rounded-md border border-white/10 bg-black/30 px-2 py-1 text-sm outline-none focus:border-accent/60"
+              className="w-40 rounded-md border border-line bg-inset px-2 py-1 text-sm outline-none focus:border-accent/60"
             />
           )}
         </div>
@@ -204,15 +208,15 @@ export function MemoryManager() {
         {memories === null ? (
           <div className="space-y-2 p-2" aria-busy="true">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-10 animate-pulse rounded-md bg-white/5" />
+              <div key={i} className="h-10 animate-pulse rounded-md bg-fill" />
             ))}
           </div>
         ) : memories.length === 0 ? (
           <p className="px-2 py-6 text-center text-sm text-muted">
-            Nothing yet. Tell Jarvis about yourself in the chat, e.g. &quot;My name is ... and I go to ...&quot;.
+            Nothing yet. Tell Saki about yourself in the chat, e.g. &quot;My name is ... and I go to ...&quot;.
           </p>
         ) : (
-          <ul className="divide-y divide-white/5">
+          <ul className="divide-y divide-line-soft">
             {filtered.map((m) => (
               <li key={m.id} className="group flex items-start gap-3 px-2 py-2.5">
                 {editingId === m.id ? (
@@ -229,7 +233,7 @@ export function MemoryManager() {
                       maxLength={MAX_LENGTH}
                       onChange={(e) => setEditText(e.target.value)}
                       onKeyDown={(e) => e.key === "Escape" && setEditingId(null)}
-                      className="min-w-0 flex-1 rounded-md border border-accent/40 bg-black/30 px-2 py-1.5 text-sm outline-none"
+                      className="min-w-0 flex-1 rounded-md border border-accent/40 bg-inset px-2 py-1.5 text-sm outline-none"
                     />
                     <button type="submit" disabled={busy} className="text-sm text-accent hover:underline">
                       Save
@@ -256,13 +260,13 @@ export function MemoryManager() {
                           setEditingId(m.id);
                           setEditText(m.content);
                         }}
-                        className="rounded px-2 py-1 text-xs text-muted hover:bg-white/5 hover:text-foreground"
+                        className="rounded px-2 py-1 text-xs text-muted hover:bg-fill hover:text-foreground"
                       >
                         Edit
                       </button>
                       <button
                         onClick={() => remove(m.id)}
-                        className="rounded px-2 py-1 text-xs text-muted hover:bg-red-500/10 hover:text-red-300"
+                        className="rounded px-2 py-1 text-xs text-muted hover:bg-red-500/10 hover:text-danger"
                       >
                         Delete
                       </button>
@@ -282,7 +286,7 @@ export function MemoryManager() {
             <button
               onClick={removeAll}
               disabled={busy}
-              className="text-xs text-muted transition-colors hover:text-red-300"
+              className="text-xs text-muted transition-colors hover:text-danger"
             >
               Delete all memories
             </button>

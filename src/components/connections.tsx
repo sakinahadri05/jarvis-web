@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { ThemeToggle } from "./theme-toggle";
 
 type Source = "moodle" | "teams";
 
@@ -68,19 +69,19 @@ await fetch("${s.endpoints[source]}", {
 
 /** Paragraph added to the existing Moodle task (German, like the task). */
 function moodleInstructions(s: Status, key: string) {
-  return `## Zusatz: Daten an Jarvis senden
+  return `## Zusatz: Daten an Saki senden
 
-Am Ende JEDES Durchlaufs (auch wenn er abgebrochen wurde, z. B. Session abgelaufen) schickst du den aktuellen agent-data-Block zusätzlich an Jarvis, genau so, wie du ihn ins Artifact geschrieben hast:
+Am Ende JEDES Durchlaufs (auch wenn er abgebrochen wurde, z. B. Session abgelaufen) schickst du den aktuellen agent-data-Block zusätzlich an Saki, genau so, wie du ihn ins Artifact geschrieben hast:
 
 ${sendStep(s, "moodle", key)}
-   Schreibe ins Log nur das Ergebnis, z. B. "[jarvis] An Jarvis gesendet: 200".`;
+   Schreibe ins Log nur das Ergebnis, z. B. "[saki] An Saki gesendet: 200".`;
 }
 
 /** Complete prompt for a NEW scheduled task that reads Teams + OneNote. */
 function teamsInstructions(s: Status, key: string) {
-  return `# Teams-Agent für Jarvis (BM)
+  return `# Teams-Agent für Saki (BM)
 
-Du bist mein Schul-Agent für die Berufsmaturität (BM). Du liest in meinem Chrome, in dem ich mit meinem Schulkonto bei Microsoft angemeldet bin, meine Aufgaben aus Microsoft Teams, Prüfungsdaten und Lernziele aus den OneNote-Kursnotizbüchern und aus den Dateien der Teams-Kanäle. Alles soll an einem Ort zusammenkommen: Am Schluss schickst du es an meine App Jarvis.
+Du bist mein Schul-Agent für die Berufsmaturität (BM). Du liest in meinem Chrome, in dem ich mit meinem Schulkonto bei Microsoft angemeldet bin, meine Aufgaben aus Microsoft Teams, Prüfungsdaten und Lernziele aus den OneNote-Kursnotizbüchern und aus den Dateien der Teams-Kanäle. Alles soll an einem Ort zusammenkommen: Am Schluss schickst du es an meine App Saki.
 
 ## Regeln
 - Du arbeitest nur lesend. Gib nie etwas ab, lade nichts hoch, markiere nichts als erledigt, schreibe keine Nachrichten und reagiere auf nichts.
@@ -159,9 +160,9 @@ Baue genau dieses JSON. Zeiten im Format ISO 8601 mit Schweizer Zeitzone.
 - "status" einer Aufgabe ist einer dieser Werte: Zugewiesen, Überfällig, Abgegeben, Zurückgegeben. "submitted" ist true bei Abgegeben und Zurückgegeben (und wenn die Datei im Abgabe-Ordner liegt).
 - "due" und "date" sind null, wenn kein Datum bekannt ist. "punkte" ist z. B. "8/10" oder null.
 - Die ids müssen bei jedem Durchlauf gleich bleiben. Aufbau: Fachkürzel, dann Datum (JJJJMMTT, bei Aufgaben ohne Datum "offen"), dann 1 bis 3 Wörter ohne Leerzeichen und ohne Umlaute. Prüfungen bekommen "-P-" vor dem Datum. Fachkürzel: MAT, DEU, FRA, ENG, FRW, WR, GP, NW, für andere Fächer die ersten 3 Buchstaben.
-- Wurde der Durchlauf abgebrochen: "status": "Abgebrochen: <Grund>", "ok": false, "aufgaben": [] und "pruefungen": []. Jarvis behält dann den letzten guten Stand.
+- Wurde der Durchlauf abgebrochen: "status": "Abgebrochen: <Grund>", "ok": false, "aufgaben": [] und "pruefungen": []. Saki behält dann den letzten guten Stand.
 
-## Schritt 5: An Jarvis senden
+## Schritt 5: An Saki senden
 ${sendStep(s, "teams", key)}
 
 ## Schritt 6: Kurz melden
@@ -194,21 +195,24 @@ export function Connections() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 p-3 sm:p-5">
       <header className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Link href="/" className="glow-text text-xl font-semibold tracking-[0.3em] text-accent">
-            JARVIS
+          <Link href="/" className="logo text-xl">
+            SAKI
           </Link>
           <span className="hud-label">Connections</span>
         </div>
-        <Link
-          href="/"
-          className="rounded-lg border border-white/10 px-3 py-1.5 text-sm text-muted transition-colors hover:border-accent/40 hover:text-foreground"
-        >
-          ← Back to chat
-        </Link>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <Link
+            href="/"
+            className="rounded-lg border border-line px-3 py-1.5 text-sm text-muted transition-colors hover:border-accent/40 hover:text-foreground"
+          >
+            ← Back to chat
+          </Link>
+        </div>
       </header>
 
       {error && (
-        <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+        <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-danger">
           {error}
         </p>
       )}
@@ -220,7 +224,7 @@ export function Connections() {
       <CalendarCard />
 
       <p className="text-center text-xs text-muted">
-        The keys can only <em>send</em> data to Jarvis, never read anything. See everything on the{" "}
+        The keys can only <em>send</em> data to Saki, never read anything. See everything on the{" "}
         <Link href="/school" className="text-accent hover:underline">
           School page
         </Link>
@@ -265,7 +269,7 @@ function SourceCard({
   }
 
   async function revokeKey() {
-    if (!window.confirm("Revoke the key? This scheduled task can no longer send data to Jarvis. Data already received stays.")) return;
+    if (!window.confirm("Revoke the key? This scheduled task can no longer send data to Saki. Data already received stays.")) return;
     setBusy(true);
     onError(null);
     try {
@@ -299,14 +303,14 @@ function SourceCard({
           <span
             className={`mt-1 shrink-0 rounded-full border px-2.5 py-0.5 text-xs ${
               !s
-                ? "border-white/10 text-muted"
+                ? "border-line text-muted"
                 : snap
                   ? snap.failed
-                    ? "border-orange-400/40 text-orange-300"
-                    : "border-emerald-400/40 text-emerald-300"
+                    ? "border-warn/40 text-warn"
+                    : "border-ok/40 text-ok"
                   : s.key
                     ? "border-accent/40 text-accent"
-                    : "border-white/10 text-muted"
+                    : "border-line text-muted"
             }`}
           >
             {!s ? "Loading" : snap ? (snap.failed ? "Last run failed" : "Receiving") : s.key ? "Waiting for data" : "Not connected"}
@@ -316,7 +320,7 @@ function SourceCard({
         {s && (
           <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
             <Item label="Data as of" value={fmt(snap?.data_as_of)} />
-            <Item label="Received by Jarvis" value={fmt(snap?.received_at)} />
+            <Item label="Received by Saki" value={fmt(snap?.received_at)} />
             <Item label="Last run" value={snap?.status ?? "–"} warn={snap?.failed} />
             <Item
               label="Tasks"
@@ -337,7 +341,7 @@ function SourceCard({
           <button
             onClick={createKey}
             disabled={busy || !s}
-            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-black transition-[opacity,transform] hover:opacity-90 active:scale-[0.97] disabled:opacity-40"
+            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent transition-[opacity,transform] hover:opacity-90 active:scale-[0.97] disabled:opacity-40"
           >
             {s?.key ? "Create new key" : source === "teams" ? "Create key and agent prompt" : "Create key"}
           </button>
@@ -345,7 +349,7 @@ function SourceCard({
             <button
               onClick={revokeKey}
               disabled={busy}
-              className="rounded-lg border border-white/10 px-4 py-2 text-sm text-muted transition-colors hover:border-red-400/40 hover:text-red-300 disabled:opacity-40"
+              className="rounded-lg border border-line px-4 py-2 text-sm text-muted transition-colors hover:border-danger/40 hover:text-danger disabled:opacity-40"
             >
               Revoke key
             </button>
@@ -370,12 +374,12 @@ function SourceCard({
             )}
             <li>Run the task once. This card should then show &quot;Receiving&quot;.</li>
           </ol>
-          <div className="mt-3 overflow-hidden rounded-lg border border-white/10 bg-black/40">
-            <div className="flex items-center justify-between border-b border-white/5 px-3 py-1.5">
+          <div className="mt-3 overflow-hidden rounded-lg border border-line bg-inset">
+            <div className="flex items-center justify-between border-b border-line-soft px-3 py-1.5">
               <span className="font-mono text-xs text-muted">instructions for the task</span>
               <button
                 onClick={() => copy(text)}
-                className="rounded px-2 py-0.5 text-xs text-muted hover:bg-white/5 hover:text-accent"
+                className="rounded px-2 py-0.5 text-xs text-muted hover:bg-fill hover:text-accent"
               >
                 {copied ? "Copied" : "Copy"}
               </button>
@@ -397,7 +401,7 @@ function Item({ label, value, warn }: { label: string; value: string; warn?: boo
   return (
     <div>
       <dt className="hud-label">{label}</dt>
-      <dd className={warn ? "text-orange-300" : ""}>{value}</dd>
+      <dd className={warn ? "text-warn" : ""}>{value}</dd>
     </div>
   );
 }
@@ -423,29 +427,29 @@ function CalendarCard() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="font-semibold">Apple Calendar</h2>
-          <p className="text-sm text-muted">iCloud calendars via CalDAV. Jarvis can read events and add new ones.</p>
+          <p className="text-sm text-muted">iCloud calendars via CalDAV. Saki can read events and add new ones.</p>
         </div>
         <span
           className={`rounded-full border px-2.5 py-0.5 text-xs ${
             !state
-              ? "border-white/10 text-muted"
+              ? "border-line text-muted"
               : ok
-                ? "border-emerald-400/30 text-emerald-300"
+                ? "border-ok/30 text-ok"
                 : state.configured
-                  ? "border-red-400/30 text-red-300"
-                  : "border-white/10 text-muted"
+                  ? "border-danger/30 text-danger"
+                  : "border-line text-muted"
           }`}
         >
           {!state ? "Checking…" : ok ? "Connected" : state.configured ? "Error" : "Not connected"}
         </span>
       </div>
       {ok && <p className="mt-3 text-sm">{state.count ?? 0} events in the next 7 days.</p>}
-      {state?.error && <p className="mt-3 text-sm text-red-300">{state.error}</p>}
+      {state?.error && <p className="mt-3 text-sm text-danger">{state.error}</p>}
       {state && !ok && (
         <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-muted">
           <li>
             Open <span className="text-foreground">appleid.apple.com</span> → Sign-In and Security → App-Specific
-            Passwords and create one named &quot;Jarvis&quot;. Never use your normal Apple ID password.
+            Passwords and create one named &quot;Saki&quot;. Never use your normal Apple ID password.
           </li>
           <li>
             Add to <code className="text-foreground">.env.local</code>:{" "}
@@ -453,7 +457,7 @@ function CalendarCard() {
             <code className="text-foreground">ICLOUD_APP_PASSWORD</code>. Optional:{" "}
             <code className="text-foreground">ICLOUD_DEFAULT_CALENDAR</code> (name of the calendar for new events).
           </li>
-          <li>Restart Jarvis (stop and start <code className="text-foreground">npm run dev</code>).</li>
+          <li>Restart Saki (stop and start <code className="text-foreground">npm run dev</code>).</li>
         </ol>
       )}
     </section>

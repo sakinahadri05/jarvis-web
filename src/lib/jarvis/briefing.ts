@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describeWeatherCode, defaultCity, getWeatherDetail, searchPlaces } from "@/lib/weather";
-import { addDays, calendarConfigured, dayStart, formatEvent, listEvents, SCHOOL_CALENDAR, todayIn } from "./calendar";
+import { addDays, calendarConfigured, dayStart, formatEvent, isSchoolCalendar, listEvents, todayIn } from "./calendar";
 import { memoriesForPrompt, type Memory } from "./memory";
 import { streamCompletion } from "./openrouter";
 import { LANGUAGE_RULE, PERSONA } from "./persona";
@@ -156,7 +156,7 @@ async function weatherPart(timeZone: string) {
 async function calendarPart(today: string, timeZone: string) {
   if (!calendarConfigured()) return { connected: false };
   const events = (await listEvents(dayStart(today, timeZone), dayStart(addDays(today, 2), timeZone), timeZone)).filter(
-    (e) => e.calendar !== SCHOOL_CALENDAR,
+    (e) => !isSchoolCalendar(e.calendar),
   );
   const dayOf = (e: (typeof events)[number]) =>
     e.allDay ? e.start : new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date(e.start));

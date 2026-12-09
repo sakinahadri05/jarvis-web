@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { autoSyncSchoolCalendar, syncSchoolCalendar, type SyncState } from "./school-utils";
 
-/** Pill on the School page: exams and submissions are mirrored into the "Schule (Jarvis)" Apple calendar. */
+/** Pill on the School page: exams and submissions are mirrored into the "Schule (Saki)" Apple calendar. */
 export function SchoolCalendarSync() {
   const [state, setState] = useState<SyncState | null>(null);
   const [busy, setBusy] = useState(true);
@@ -34,7 +34,7 @@ export function SchoolCalendarSync() {
   return (
     <div
       className={`flex items-center gap-2 rounded-full border px-3 py-1 text-xs ${
-        state?.status === "error" ? "border-red-400/30 text-red-300" : "border-white/10 text-muted"
+        state?.status === "error" ? "border-danger/30 text-danger" : "border-line text-muted"
       }`}
       title={
         r

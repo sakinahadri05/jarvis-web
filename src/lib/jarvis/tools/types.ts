@@ -17,7 +17,7 @@ export type ToolResult = {
   display?: string;
 };
 
-/** A tool Jarvis can call (OpenAI/OpenRouter function-calling format). */
+/** A tool Saki can call (OpenAI/OpenRouter function-calling format). */
 export type JarvisTool = {
   name: string;
   /** Short status text shown in the UI while the tool runs. */

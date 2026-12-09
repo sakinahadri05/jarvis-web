@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { SUPABASE_CONFIGURED } from "@/lib/env";
 
-// Login only: Jarvis is a single-user app. Create the account once in the
+// Login only: Saki is a single-user app. Create the account once in the
 // Supabase dashboard (Authentication -> Users -> Add user).
 export function LoginForm() {
   const router = useRouter();
@@ -56,7 +56,7 @@ export function LoginForm() {
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="mt-1.5 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-base outline-none focus:border-accent/60"
+          className="mt-1.5 w-full rounded-lg border border-line bg-inset px-3 py-2.5 text-base outline-none focus:border-accent/60"
         />
       </label>
 
@@ -68,16 +68,16 @@ export function LoginForm() {
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="mt-1.5 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-base outline-none focus:border-accent/60"
+          className="mt-1.5 w-full rounded-lg border border-line bg-inset px-3 py-2.5 text-base outline-none focus:border-accent/60"
         />
       </label>
 
-      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
 
       <button
         type="submit"
         disabled={busy}
-        className="w-full rounded-lg bg-accent py-2.5 font-medium text-black transition-[opacity,transform] hover:opacity-90 active:scale-[0.98] disabled:opacity-50"
+        className="w-full rounded-lg bg-accent py-2.5 font-medium text-on-accent transition-[opacity,transform] hover:opacity-90 active:scale-[0.98] disabled:opacity-50"
       >
         {busy ? "One moment..." : "Sign in"}
       </button>

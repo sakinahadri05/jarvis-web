@@ -3,7 +3,7 @@ import { adminClient, ownerId } from "@/lib/supabase/admin";
 import { briefingTimeZone, ensureBriefing } from "@/lib/jarvis/briefing";
 
 // Writes the morning briefing every day (Vercel Cron, see vercel.json), so it is ready
-// when the user opens Jarvis. Needs CRON_SECRET and SUPABASE_SERVICE_ROLE_KEY.
+// when the user opens Saki. Needs CRON_SECRET and SUPABASE_SERVICE_ROLE_KEY.
 export const maxDuration = 120;
 
 export async function GET(request: Request) {

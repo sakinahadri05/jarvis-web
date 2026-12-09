@@ -103,7 +103,7 @@ export async function syncSchoolCalendar(): Promise<SyncState> {
   return state;
 }
 
-/** Syncs at most once an hour (also after a failure), so opening Jarvis keeps the calendar current. */
+/** Syncs at most once an hour (also after a failure), so opening Saki keeps the calendar current. */
 export async function autoSyncSchoolCalendar(): Promise<SyncState | null> {
   const last = lastSync();
   if (last && last.status !== "off" && Date.now() - last.at < SYNC_EVERY_MS) return last;

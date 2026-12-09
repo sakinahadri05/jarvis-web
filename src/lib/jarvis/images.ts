@@ -23,7 +23,7 @@ export async function generateImage(prompt: string, signal?: AbortSignal) {
     headers: {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
-      "X-Title": "Jarvis",
+      "X-Title": "Saki",
     },
     body: JSON.stringify({
       model: process.env.OPENROUTER_IMAGE_MODEL?.trim() || DEFAULT_IMAGE_MODEL,

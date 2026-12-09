@@ -75,12 +75,12 @@ export function BriefingWidget() {
       {status === "loading" || (status === "writing" && !briefing) ? (
         <div className="mt-3 space-y-2" aria-busy="true">
           {status === "writing" && <p className="text-xs text-muted">Preparing your briefing…</p>}
-          <div className="h-3 w-40 animate-pulse rounded bg-white/5" />
-          <div className="h-3 w-full animate-pulse rounded bg-white/5" />
-          <div className="h-3 w-3/4 animate-pulse rounded bg-white/5" />
+          <div className="h-3 w-40 animate-pulse rounded bg-fill" />
+          <div className="h-3 w-full animate-pulse rounded bg-fill" />
+          <div className="h-3 w-3/4 animate-pulse rounded bg-fill" />
         </div>
       ) : status === "error" && !briefing ? (
-        <p className="mt-2 text-sm text-red-300">
+        <p className="mt-2 text-sm text-danger">
           Could not prepare the briefing.{" "}
           <button onClick={() => create(false)} className="text-accent hover:underline">
             Try again

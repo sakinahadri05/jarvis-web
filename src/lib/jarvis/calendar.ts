@@ -6,8 +6,14 @@ import { createDAVClient, type DAVCalendar, type DAVCalendarObject } from "tsdav
 
 const SERVER = "https://caldav.icloud.com";
 
-/** Calendar that Jarvis owns and fills with school exams and submissions. */
-export const SCHOOL_CALENDAR = "Schule (Jarvis)";
+/** Calendar that Saki owns and fills with school exams and submissions. */
+export const SCHOOL_CALENDAR = "Schule (Saki)";
+/** Earlier names of that calendar (the assistant used to be called Jarvis). */
+const LEGACY_SCHOOL_CALENDARS = ["Schule (Jarvis)"];
+
+export function isSchoolCalendar(name: string): boolean {
+  return name === SCHOOL_CALENDAR || LEGACY_SCHOOL_CALENDARS.includes(name);
+}
 
 export type CalendarEvent = {
   calendar: string;
@@ -105,7 +111,7 @@ export async function createEvent(input: NewEvent, timeZone: string): Promise<Ca
   const cals = await calendars();
   if (!cals.length) throw new CalendarError("No iCloud calendar found.");
   const wanted = (input.calendar || process.env.ICLOUD_DEFAULT_CALENDAR || "").toLowerCase();
-  const own = cals.filter((x) => nameOf(x) !== SCHOOL_CALENDAR);
+  const own = cals.filter((x) => !isSchoolCalendar(nameOf(x)));
   const cal = (wanted && cals.find((x) => nameOf(x).toLowerCase() === wanted)) || own[0] || cals[0];
 
   const allDay = input.allDay ?? /^\d{4}-\d{2}-\d{2}$/.test(input.start);
@@ -134,7 +140,7 @@ export async function createEvent(input: NewEvent, timeZone: string): Promise<Ca
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Jarvis//Calendar//EN",
+    "PRODID:-//Saki//Calendar//EN",
     "BEGIN:VEVENT",
     `UID:${uid}`,
     `DTSTAMP:${icsUtc(new Date())}`,
@@ -155,8 +161,16 @@ export async function createEvent(input: NewEvent, timeZone: string): Promise<Ca
 
 /** Finds the calendar by name or creates it (MKCALENDAR in the user's calendar home). */
 export async function ensureCalendar(name: string, color: string): Promise<{ calendar: DAVCalendar; created: boolean }> {
-  const found = (await calendars()).find((c) => nameOf(c) === name);
+  const all = await calendars();
+  const found = all.find((c) => nameOf(c) === name);
   if (found) return { calendar: found, created: false };
+  if (name === SCHOOL_CALENDAR) {
+    const legacy = all.find((c) => LEGACY_SCHOOL_CALENDARS.includes(nameOf(c)));
+    if (legacy) {
+      await renameCalendar(legacy, name);
+      return { calendar: legacy, created: false };
+    }
+  }
   const c = await client();
   const any = (await c.fetchCalendars())[0];
   if (!any) throw new CalendarError("No iCloud calendar home found.");
@@ -177,6 +191,31 @@ export async function ensureCalendar(name: string, color: string): Promise<{ cal
   const created = (await calendars()).find((x) => nameOf(x) === name);
   if (!created) throw new CalendarError(`Calendar "${name}" not found after creating it. Try again in a minute.`);
   return { calendar: created, created: true };
+}
+
+/** Best effort: keeps the old calendar (and its events) and only changes its name. */
+async function renameCalendar(calendar: DAVCalendar, name: string): Promise<void> {
+  try {
+    const res = await (await client()).davRequest({
+      url: calendar.url,
+      init: {
+        method: "PROPPATCH",
+        namespace: "d",
+        body: {
+          "d:propertyupdate": {
+            _attributes: { "xmlns:d": "DAV:" },
+            "d:set": { "d:prop": { "d:displayname": name } },
+          },
+        },
+      },
+    });
+    if (res.every((r) => r.ok !== false && !(r.status && r.status >= 400))) {
+      calendar.displayName = name;
+      calendarCache = null;
+    }
+  } catch {
+    // Keep using the calendar under its old name.
+  }
 }
 
 export async function calendarObjects(calendar: DAVCalendar): Promise<DAVCalendarObject[]> {

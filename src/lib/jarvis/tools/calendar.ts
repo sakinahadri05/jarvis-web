@@ -13,7 +13,7 @@ import type { JarvisTool } from "./types";
 const NOT_CONNECTED = {
   error:
     "Apple Calendar is not connected. The user must add ICLOUD_USERNAME and ICLOUD_APP_PASSWORD " +
-    "(an app-specific password from appleid.apple.com) to .env.local and restart Jarvis.",
+    "(an app-specific password from appleid.apple.com) to .env.local and restart Saki.",
 };
 
 export const calendarEventsTool: JarvisTool = {

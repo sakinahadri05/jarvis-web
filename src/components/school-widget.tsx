@@ -14,7 +14,7 @@ export function SchoolWidget() {
     fetchSchool()
       .then((d) => !cancelled && setData(d))
       .catch(() => !cancelled && setFailed(true));
-    // Keep the "Schule (Jarvis)" Apple calendar current (at most once an hour, silently).
+    // Keep the "Schule (Saki)" Apple calendar current (at most once an hour, silently).
     autoSyncSchoolCalendar().catch(() => {});
     return () => {
       cancelled = true;
@@ -50,7 +50,7 @@ export function SchoolWidget() {
           )}
           <p className="mt-1 text-sm">
             {pending.length} open
-            {overdue > 0 && <span className="text-red-300"> · {overdue} overdue</span>}
+            {overdue > 0 && <span className="text-danger"> · {overdue} overdue</span>}
           </p>
           {next.length > 0 && (
             <ul className="mt-2 flex flex-col gap-1 text-xs text-muted">
@@ -59,7 +59,7 @@ export function SchoolWidget() {
                   <span className="truncate">
                     {t.subject}: {t.title}
                   </span>
-                  <span className={`shrink-0 ${t.state === "overdue" ? "text-red-300" : ""}`}>{relDay(t.due!)}</span>
+                  <span className={`shrink-0 ${t.state === "overdue" ? "text-danger" : ""}`}>{relDay(t.due!)}</span>
                 </li>
               ))}
             </ul>

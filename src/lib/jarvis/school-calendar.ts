@@ -13,13 +13,13 @@ import {
 } from "./calendar";
 import { loadSchool, type SchoolData } from "./school";
 
-// Writes upcoming school exams and submissions (Moodle + Teams) into a calendar Jarvis owns.
+// Writes upcoming school exams and submissions (Moodle + Teams) into a calendar Saki owns.
 // Each item has a stable UID, so a sync creates new ones, updates changed ones and removes
 // ones that are done or gone. Only events with our UID prefix are ever touched.
 
 const PREFIX = "jarvis-school-";
 const COLOR = "#2BB3E0";
-const NOTE = "Von Jarvis eingetragen. Änderungen hier werden beim nächsten Abgleich überschrieben.";
+const NOTE = "Von Saki eingetragen. Änderungen hier werden beim nächsten Abgleich überschrieben.";
 
 type Item = { uid: string; title: string; date: string; notes: string[]; url?: string; alarm: string };
 
@@ -146,7 +146,7 @@ function toIcs(item: Item): { ics: string; hash: string } {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Jarvis//School//DE",
+    "PRODID:-//Saki//School//DE",
     "BEGIN:VEVENT",
     ...body,
     `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "")}`,

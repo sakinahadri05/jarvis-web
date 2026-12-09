@@ -37,7 +37,7 @@ export function CalendarWidget() {
           </Link>
         </p>
       ) : "error" in data && data.error ? (
-        <p className="mt-2 text-sm text-red-300">{data.error}</p>
+        <p className="mt-2 text-sm text-danger">{data.error}</p>
       ) : "events" in data ? (
         <Days today={data.today} tz={data.timeZone} events={data.events} />
       ) : null}

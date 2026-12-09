@@ -36,7 +36,7 @@ type Detail = {
   daily: { date: string; min: number; max: number; code: number; precipitation: number }[];
 };
 
-const ACCENT = "#22d3ee";
+const ACCENT = "#a5adff";
 const FAV_KEY = "jarvis.weatherFavorites";
 const MAX_FAVORITES = 5;
 
@@ -245,24 +245,24 @@ export default function WeatherGlobe({ home, onClose }: { home?: Coords; onClose
       aria-modal="true"
       aria-label="Weather around the world"
       onKeyDown={onKeyDown}
-      className="fixed inset-0 z-50 flex flex-col bg-[#02050b] text-foreground"
+      className="theme-dark fixed inset-0 z-50 flex flex-col bg-[#08080a] text-foreground"
     >
       {/* Top bar */}
-      <div className="relative z-10 flex flex-wrap items-center gap-2 border-b border-white/5 bg-[#02050b]/80 px-3 py-2 backdrop-blur sm:px-5">
+      <div className="relative z-10 flex flex-wrap items-center gap-2 border-b border-line-soft bg-[#08080a]/80 px-3 py-2 backdrop-blur sm:px-5">
         <span className="hud-label mr-2 hidden sm:inline">Weather · Earth</span>
         <PlaceSearch inputRef={searchRef} onPick={(p) => select({ lat: p.lat, lon: p.lon, name: placeLabel(p) })} />
         <button
           onClick={() => home && select({ ...home })}
           disabled={!home}
           title={home ? "Back to your location" : "Your location is not available"}
-          className="rounded-lg border border-white/10 px-3 py-1.5 text-sm text-muted transition-colors hover:border-accent/40 hover:text-foreground disabled:opacity-40"
+          className="rounded-lg border border-line px-3 py-1.5 text-sm text-muted transition-colors hover:border-accent/40 hover:text-foreground disabled:opacity-40"
         >
           ◎ My location
         </button>
         <button
           onClick={onClose}
           aria-label="Close"
-          className="ml-auto rounded-lg border border-white/10 px-3 py-1.5 text-sm text-muted transition-colors hover:border-accent/40 hover:text-foreground"
+          className="ml-auto rounded-lg border border-line px-3 py-1.5 text-sm text-muted transition-colors hover:border-accent/40 hover:text-foreground"
         >
           ✕ <span className="hidden sm:inline">Close</span>
         </button>
@@ -272,7 +272,7 @@ export default function WeatherGlobe({ home, onClose }: { home?: Coords; onClose
               <button
                 key={`${f.lat},${f.lon}`}
                 onClick={() => select({ lat: f.lat, lon: f.lon, name: f.name })}
-                className="rounded-full border border-white/10 px-2.5 py-0.5 text-xs text-muted transition-colors hover:border-accent/40 hover:text-foreground"
+                className="rounded-full border border-line px-2.5 py-0.5 text-xs text-muted transition-colors hover:border-accent/40 hover:text-foreground"
               >
                 ★ {f.name.split(",")[0]}
               </button>
@@ -289,7 +289,7 @@ export default function WeatherGlobe({ home, onClose }: { home?: Coords; onClose
               ref={globeRef}
               width={size.width}
               height={size.height}
-              backgroundColor="#02050b"
+              backgroundColor="#08080a"
               backgroundImageUrl="/globe/night-sky.png"
               globeMaterial={material}
               showAtmosphere
@@ -307,7 +307,7 @@ export default function WeatherGlobe({ home, onClose }: { home?: Coords; onClose
               ringsData={rings}
               ringLat="lat"
               ringLng="lon"
-              ringColor={() => (t: number) => `rgba(34, 211, 238, ${Math.max(0, 1 - t)})`}
+              ringColor={() => (t: number) => `rgba(165, 173, 255, ${Math.max(0, 1 - t)})`}
               ringMaxRadius={3.5}
               ringPropagationSpeed={1.6}
               ringRepeatPeriod={1400}
@@ -316,7 +316,7 @@ export default function WeatherGlobe({ home, onClose }: { home?: Coords; onClose
           {!ready && (
             <div className="absolute inset-0 grid place-items-center" aria-busy="true">
               <div className="flex flex-col items-center gap-3 text-sm text-muted">
-                <div className="h-24 w-24 animate-pulse rounded-full border border-accent/30 shadow-[0_0_60px_rgba(34,211,238,0.25)]" />
+                <div className="h-24 w-24 animate-pulse rounded-full border border-accent/30 shadow-[0_0_60px_rgba(165,173,255,0.2)]" />
                 Loading Earth…
               </div>
             </div>
@@ -329,7 +329,7 @@ export default function WeatherGlobe({ home, onClose }: { home?: Coords; onClose
         </div>
 
         {/* Weather panel */}
-        <aside className="min-h-0 flex-1 overflow-y-auto border-t border-white/5 bg-[#050a14]/90 p-4 md:w-[400px] md:flex-none md:border-l md:border-t-0 sm:p-5">
+        <aside className="min-h-0 flex-1 overflow-y-auto border-t border-line-soft bg-[#111113]/90 p-4 md:w-[400px] md:flex-none md:border-l md:border-t-0 sm:p-5">
           <WeatherPanel
             selected={selected}
             detail={detail}
@@ -418,16 +418,16 @@ function PlaceSearch({
         role="combobox"
         aria-expanded={open && shown.length > 0}
         aria-controls="globe-search-results"
-        className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm outline-none placeholder:text-muted focus:border-accent/50"
+        className="w-full rounded-lg border border-line bg-fill px-3 py-1.5 text-sm outline-none placeholder:text-muted focus:border-accent/50"
       />
       {open && query.trim().length >= 2 && (
         <ul
           id="globe-search-results"
           role="listbox"
-          className="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-lg border border-white/10 bg-[#07101d] shadow-xl"
+          className="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-lg border border-line bg-[#19191c] shadow-xl"
         >
           {failed ? (
-            <li className="px-3 py-2 text-sm text-red-300">Search is unavailable.</li>
+            <li className="px-3 py-2 text-sm text-danger">Search is unavailable.</li>
           ) : shown.length === 0 ? (
             <li className="px-3 py-2 text-sm text-muted">No places found.</li>
           ) : (
@@ -491,7 +491,7 @@ function WeatherPanel({
     return (
       <div className="flex flex-col gap-3">
         <p className="font-mono text-xs text-muted">{formatCoords(selected.lat, selected.lon)}</p>
-        <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">{error}</p>
+        <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-danger">{error}</p>
         <button onClick={onRetry} className="self-start text-sm text-accent hover:underline">
           Try again
         </button>
@@ -518,7 +518,7 @@ function WeatherPanel({
           aria-pressed={isFavorite}
           title={isFavorite ? "Remove from favorites" : canFavorite ? "Add to favorites" : "Up to 5 favorites"}
           className={`shrink-0 rounded-lg border px-2.5 py-1 text-sm transition-colors disabled:opacity-40 ${
-            isFavorite ? "border-accent/50 text-accent" : "border-white/10 text-muted hover:border-accent/40 hover:text-foreground"
+            isFavorite ? "border-accent/50 text-accent" : "border-line text-muted hover:border-accent/40 hover:text-foreground"
           }`}
         >
           {isFavorite ? "★" : "☆"}
@@ -530,7 +530,7 @@ function WeatherPanel({
           {weatherIcon(detail.code, detail.isDay)}
         </span>
         <div>
-          <p className="glow-text text-5xl font-light tabular-nums text-accent">{detail.temperature}°</p>
+          <p className="text-5xl font-light tabular-nums text-accent">{detail.temperature}°</p>
           <p className="text-sm">{detail.condition}</p>
         </div>
         <div className="ml-auto text-right text-sm tabular-nums text-muted">
@@ -570,16 +570,16 @@ function WeatherPanel({
         <h3 className="hud-label">7 days</h3>
         <ol className="mt-2 flex flex-col">
           {week.map((d, i) => (
-            <li key={d.date} className="grid grid-cols-[3.2rem_1.6rem_2.4rem_2rem_1fr_2rem] items-center gap-2 border-b border-white/5 py-2 text-sm last:border-0">
+            <li key={d.date} className="grid grid-cols-[3.2rem_1.6rem_2.4rem_2rem_1fr_2rem] items-center gap-2 border-b border-line-soft py-2 text-sm last:border-0">
               <span>{i === 0 ? "Today" : weekday(d.date)}</span>
               <span aria-hidden="true">{weatherIcon(d.code)}</span>
               <span className={`text-xs tabular-nums ${d.precipitation >= 30 ? "text-accent" : "text-muted"}`}>
                 {d.precipitation > 0 ? `${d.precipitation}%` : ""}
               </span>
               <span className="text-right tabular-nums text-muted">{d.min}°</span>
-              <span className="relative h-1.5 rounded-full bg-white/5">
+              <span className="relative h-1.5 rounded-full bg-fill">
                 <span
-                  className="absolute inset-y-0 rounded-full bg-gradient-to-r from-sky-400 to-accent"
+                  className="absolute inset-y-0 rounded-full bg-gradient-to-r from-accent/50 to-accent"
                   style={{
                     left: `${((d.min - lo) / Math.max(1, hi - lo)) * 100}%`,
                     right: `${100 - ((d.max - lo) / Math.max(1, hi - lo)) * 100}%`,
@@ -598,7 +598,7 @@ function WeatherPanel({
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2">
+    <div className="rounded-lg border border-line-soft bg-fill px-3 py-2">
       <dt className="text-xs text-muted">{label}</dt>
       <dd className="tabular-nums">{value}</dd>
     </div>
@@ -634,11 +634,11 @@ function LocalTime({ offset, zone }: { offset: number; zone: string }) {
 function PanelSkeleton() {
   return (
     <div className="flex flex-col gap-4" aria-busy="true">
-      <div className="h-6 w-40 animate-pulse rounded bg-white/5" />
-      <div className="h-4 w-56 animate-pulse rounded bg-white/5" />
-      <div className="h-16 w-48 animate-pulse rounded bg-white/5" />
-      <div className="h-24 animate-pulse rounded bg-white/5" />
-      <div className="h-48 animate-pulse rounded bg-white/5" />
+      <div className="h-6 w-40 animate-pulse rounded bg-fill" />
+      <div className="h-4 w-56 animate-pulse rounded bg-fill" />
+      <div className="h-16 w-48 animate-pulse rounded bg-fill" />
+      <div className="h-24 animate-pulse rounded bg-fill" />
+      <div className="h-48 animate-pulse rounded bg-fill" />
     </div>
   );
 }

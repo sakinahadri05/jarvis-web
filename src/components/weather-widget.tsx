@@ -90,11 +90,11 @@ export function WeatherWidget({ location }: { location: LocationState }) {
       </div>
 
       {error ? (
-        <p className="mt-3 text-sm text-red-400">{error}</p>
+        <p className="mt-3 text-sm text-danger">{error}</p>
       ) : !report ? (
         <div className="mt-3 space-y-2" aria-busy="true">
-          <div className="h-9 w-24 animate-pulse rounded bg-white/5" />
-          <div className="h-4 w-36 animate-pulse rounded bg-white/5" />
+          <div className="h-9 w-24 animate-pulse rounded bg-fill" />
+          <div className="h-4 w-36 animate-pulse rounded bg-fill" />
         </div>
       ) : (
         <div
@@ -114,7 +114,7 @@ export function WeatherWidget({ location }: { location: LocationState }) {
         >
           <div className="flex items-end justify-between gap-3">
             <div>
-              <p className="glow-text text-4xl font-light tabular-nums text-accent">
+              <p className="text-4xl font-light tabular-nums text-accent">
                 {report.temperature}°
               </p>
               <p className="mt-1 text-sm">{report.condition}</p>
@@ -126,7 +126,7 @@ export function WeatherWidget({ location }: { location: LocationState }) {
               <p>Feels {report.feelsLike}°</p>
             </div>
           </div>
-          <div className="mt-3 flex justify-between border-t border-white/5 pt-3 text-xs text-muted">
+          <div className="mt-3 flex justify-between border-t border-line-soft pt-3 text-xs text-muted">
             <span className="truncate">{report.location}</span>
             <span className="shrink-0 tabular-nums">
               {report.windSpeed} km/h · {report.humidity}%

@@ -55,7 +55,7 @@ export async function streamCompletion(opts: {
     headers: {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
-      "X-Title": "Jarvis",
+      "X-Title": "Saki",
       ...(process.env.APP_URL ? { "HTTP-Referer": process.env.APP_URL } : {}),
     },
     body: JSON.stringify({

@@ -2,7 +2,7 @@ import { getUser } from "@/lib/supabase/server";
 import { CalendarError, calendarConfigured } from "@/lib/jarvis/calendar";
 import { syncSchoolCalendar } from "@/lib/jarvis/school-calendar";
 
-// Copies upcoming exams and submissions into the "Schule (Jarvis)" iCloud calendar.
+// Copies upcoming exams and submissions into the "Schule (Saki)" iCloud calendar.
 export async function POST() {
   const { supabase, user } = await getUser();
   if (!user) return Response.json({ error: "Not authenticated" }, { status: 401 });

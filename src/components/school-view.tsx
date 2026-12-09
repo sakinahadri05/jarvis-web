@@ -17,6 +17,7 @@ import {
   type SchoolTask,
 } from "./school-utils";
 import { SchoolCalendarSync } from "./school-calendar-sync";
+import { ThemeToggle } from "./theme-toggle";
 
 type Filter = "all" | "lehre" | "bm";
 type State = SchoolTask["state"];
@@ -102,21 +103,24 @@ export function SchoolView() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 p-3 sm:p-5">
       <header className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Link href="/" className="glow-text text-xl font-semibold tracking-[0.3em] text-accent">
-            JARVIS
+          <Link href="/" className="logo text-xl">
+            SAKI
           </Link>
           <span className="hud-label">School</span>
         </div>
-        <Link
-          href="/"
-          className="rounded-lg border border-white/10 px-3 py-1.5 text-sm text-muted transition-colors hover:border-accent/40 hover:text-foreground"
-        >
-          ← Back to chat
-        </Link>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <Link
+            href="/"
+            className="rounded-lg border border-line px-3 py-1.5 text-sm text-muted transition-colors hover:border-accent/40 hover:text-foreground"
+          >
+            ← Back to chat
+          </Link>
+        </div>
       </header>
 
       {error && (
-        <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+        <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-danger">
           {error}
         </p>
       )}
@@ -134,14 +138,14 @@ export function SchoolView() {
             <SourcePill data={data} source="moodle" />
             <SourcePill data={data} source="teams" />
             <SchoolCalendarSync />
-            <div role="group" aria-label="Area" className="ml-auto flex overflow-hidden rounded-lg border border-white/10">
+            <div role="group" aria-label="Area" className="ml-auto flex overflow-hidden rounded-lg border border-line">
               {(["all", "lehre", "bm"] as const).map((f) => (
                 <button
                   key={f}
                   onClick={() => update({ area: f })}
                   aria-pressed={filter.area === f}
                   className={`px-3 py-1.5 text-sm transition-colors ${
-                    filter.area === f ? "bg-accent font-medium text-black" : "text-muted hover:text-foreground"
+                    filter.area === f ? "bg-accent font-medium text-on-accent" : "text-muted hover:text-foreground"
                   }`}
                 >
                   {f === "all" ? "All" : AREA_LABEL[f]}
@@ -175,7 +179,7 @@ export function SchoolView() {
                     {s}
                   </Chip>
                 ))}
-                <span className="mx-1 h-4 w-px bg-white/10" aria-hidden />
+                <span className="mx-1 h-4 w-px bg-fill-strong" aria-hidden />
                 <Chip on={filter.important === true} onClick={() => update({ important: !filter.important })}>
                   Only submissions &amp; exams
                 </Chip>
@@ -184,7 +188,7 @@ export function SchoolView() {
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search tasks..."
                   aria-label="Search tasks"
-                  className="ml-auto w-44 rounded-md border border-white/10 bg-black/30 px-2 py-1 text-sm outline-none focus:border-accent/60"
+                  className="ml-auto w-44 rounded-md border border-line bg-inset px-2 py-1 text-sm outline-none focus:border-accent/60"
                 />
               </section>
 
@@ -252,7 +256,7 @@ function SourcePill({ data, source }: { data: SchoolData; source: "moodle" | "te
     return (
       <Link
         href="/connections"
-        className="rounded-full border border-white/10 px-3 py-1 text-xs text-muted transition-colors hover:border-accent/40 hover:text-accent"
+        className="rounded-full border border-line px-3 py-1 text-xs text-muted transition-colors hover:border-accent/40 hover:text-accent"
       >
         {name}: not connected →
       </Link>
@@ -263,7 +267,7 @@ function SourcePill({ data, source }: { data: SchoolData; source: "moodle" | "te
     <span
       title={s.lastRunStatus ?? undefined}
       className={`rounded-full border px-3 py-1 text-xs ${
-        warn ? "border-orange-400/40 text-orange-300" : "border-emerald-400/30 text-emerald-300"
+        warn ? "border-warn/40 text-warn" : "border-ok/30 text-ok"
       }`}
     >
       {name}: as of {fmtDate(s.dataAsOf, true)}
@@ -273,9 +277,9 @@ function SourcePill({ data, source }: { data: SchoolData; source: "moodle" | "te
 }
 
 const TONE = {
-  red: "text-red-300",
+  red: "text-danger",
   accent: "text-accent",
-  green: "text-emerald-300",
+  green: "text-ok",
   muted: "text-muted",
 } as const;
 
@@ -303,7 +307,7 @@ function StateToggle({
     >
       <div className={`text-2xl font-semibold tabular-nums ${value ? TONE[tone] : TONE.muted}`}>{value}</div>
       <div className="hud-label flex items-center gap-1.5">
-        <span className={`size-1.5 rounded-full ${on ? "bg-accent" : "bg-white/20"}`} />
+        <span className={`size-1.5 rounded-full ${on ? "bg-accent" : "bg-fill-strong"}`} />
         {label}
       </div>
     </button>
@@ -317,7 +321,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
       aria-pressed={on}
       onClick={onClick}
       className={`rounded-full border px-2.5 py-0.5 text-xs transition-colors ${
-        on ? "border-accent bg-accent/15 text-accent" : "border-white/10 text-muted hover:text-foreground"
+        on ? "border-accent bg-accent/15 text-accent" : "border-line text-muted hover:text-foreground"
       }`}
     >
       {children}
@@ -342,7 +346,7 @@ function TaskGroup({
     tasks.length === 0 ? (
       <p className="px-2 py-3 text-sm text-muted">{empty}</p>
     ) : (
-      <ul className="divide-y divide-white/5">
+      <ul className="divide-y divide-line-soft">
         {tasks.map((t) => (
           <TaskRow key={t.key} task={t} />
         ))}
@@ -392,7 +396,7 @@ function SubjectChip({ subject, area, short }: { subject: string; area: "lehre" 
     <span
       title={short ? subject : undefined}
       className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] font-medium ${
-        area === "bm" ? "border-violet-400/30 text-violet-300" : "border-accent/30 text-accent"
+        area === "bm" ? "border-accent-2/30 text-accent-2" : "border-accent/30 text-accent"
       }`}
     >
       {short ? shortSubject(subject) : subject}
@@ -403,30 +407,30 @@ function SubjectChip({ subject, area, short }: { subject: string; area: "lehre" 
 function TaskRow({ task: t }: { task: SchoolTask }) {
   const dueTone =
     t.state === "overdue"
-      ? "text-red-300"
+      ? "text-danger"
       : t.state === "open" && t.due && daysUntil(t.due) <= 2
-        ? "text-orange-300"
+        ? "text-warn"
         : "text-muted";
   return (
     <li>
       <details className="group">
-        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md px-2 py-2.5 hover:bg-white/[0.03] [&::-webkit-details-marker]:hidden">
+        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md px-2 py-2.5 hover:bg-fill [&::-webkit-details-marker]:hidden">
           <SubjectChip subject={t.subject} area={t.area} />
           <span className="min-w-0 flex-1">
             <span className={`block truncate text-sm ${t.state === "done" ? "text-muted" : ""}`}>{t.title}</span>
             <span className="block font-mono text-[11px] text-muted/80">{t.id}</span>
           </span>
           {t.kind === "submission" && (
-            <span className="shrink-0 rounded-md border border-orange-400/40 px-1.5 py-0.5 text-[11px] text-orange-300">
+            <span className="shrink-0 rounded-md border border-warn/40 px-1.5 py-0.5 text-[11px] text-warn">
               Submission
             </span>
           )}
           {t.kind === "exam" && (
-            <span className="shrink-0 rounded-md border border-red-400/40 px-1.5 py-0.5 text-[11px] text-red-300">
+            <span className="shrink-0 rounded-md border border-danger/40 px-1.5 py-0.5 text-[11px] text-danger">
               Exam
             </span>
           )}
-          {t.points && <span className="shrink-0 font-mono text-xs text-emerald-300">{t.points}</span>}
+          {t.points && <span className="shrink-0 font-mono text-xs text-ok">{t.points}</span>}
           <span className={`shrink-0 text-right text-xs ${dueTone}`}>
             {t.expired ? "past" : t.state === "done" ? "done" : t.due ? relDay(t.due) : "no date"}
           </span>
@@ -462,20 +466,20 @@ function TaskRow({ task: t }: { task: SchoolTask }) {
               ))}
             </ol>
           )}
-          {t.note && <p className="rounded-md bg-white/[0.03] px-2.5 py-2 text-xs text-muted">{t.note}</p>}
+          {t.note && <p className="rounded-md bg-fill px-2.5 py-2 text-xs text-muted">{t.note}</p>}
           <div className="flex flex-wrap gap-2 pt-1">
             <Link
               href={askHref(taskQuestion(t))}
-              className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-black transition-opacity hover:opacity-90"
+              className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-on-accent transition-opacity hover:opacity-90"
             >
-              Discuss with Jarvis
+              Discuss with Saki
             </Link>
             {t.link && (
               <a
                 href={t.link}
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-muted hover:border-accent/40 hover:text-foreground"
+                className="rounded-lg border border-line px-3 py-1.5 text-xs text-muted hover:border-accent/40 hover:text-foreground"
               >
                 Open ↗
               </a>
@@ -546,13 +550,13 @@ function UpcomingExams({ exams }: { exams: SchoolExam[] }) {
 }
 
 function daysTone(n: number | null) {
-  return n === null ? "text-muted" : n <= 3 ? "text-red-300" : n <= 14 ? "text-orange-300" : "text-accent";
+  return n === null ? "text-muted" : n <= 3 ? "text-danger" : n <= 14 ? "text-warn" : "text-accent";
 }
 
 function ExamCard({ exam: e }: { exam: SchoolExam }) {
   const n = e.date ? daysUntil(e.date) : null;
   return (
-    <li className="rounded-xl border border-white/10 bg-black/20 p-3">
+    <li className="rounded-xl border border-line bg-inset p-3">
       <div className="flex items-start gap-3">
         <div className={`w-14 shrink-0 text-center ${daysTone(n)}`}>
           <div className="text-2xl leading-none font-semibold tabular-nums">{n ?? "?"}</div>
@@ -576,7 +580,7 @@ function ExamRow({ exam: e }: { exam: SchoolExam }) {
   return (
     <li>
       <details className="group">
-        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md px-1 py-1.5 hover:bg-white/[0.03] [&::-webkit-details-marker]:hidden">
+        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md px-1 py-1.5 hover:bg-fill [&::-webkit-details-marker]:hidden">
           <span className="w-12 shrink-0 font-mono text-[11px] text-muted">
             {e.date ? new Date(e.date).toLocaleDateString("en-GB", { day: "2-digit", month: "short" }) : "–"}
           </span>
@@ -618,16 +622,16 @@ function ExamBody({ exam: e, clamp }: { exam: SchoolExam; clamp?: boolean }) {
       <div className="mt-2 flex flex-wrap gap-2">
         <Link
           href={askHref(examQuestion(e))}
-          className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-black transition-opacity hover:opacity-90"
+          className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-on-accent transition-opacity hover:opacity-90"
         >
-          Prepare with Jarvis
+          Prepare with Saki
         </Link>
         {e.studySession && (
           <a
             href={e.studySession}
             target="_blank"
             rel="noreferrer"
-            className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-muted hover:border-accent/40 hover:text-foreground"
+            className="rounded-lg border border-line px-3 py-1.5 text-xs text-muted hover:border-accent/40 hover:text-foreground"
           >
             Study session ↗
           </a>
@@ -661,7 +665,7 @@ function History({ data, filter }: { data: SchoolData; filter: Filter }) {
                     style={{ height: `${((r.open + r.done) / max) * 100}%` }}
                   >
                     <div className="bg-accent/70" style={{ flexGrow: r.open }} />
-                    <div className="bg-emerald-400/70" style={{ flexGrow: r.done }} />
+                    <div className="bg-ok/70" style={{ flexGrow: r.done }} />
                   </div>
                 ))}
               </div>
@@ -674,7 +678,7 @@ function History({ data, filter }: { data: SchoolData; filter: Filter }) {
         })}
         <p className="flex gap-3 text-[11px] text-muted">
           <span className="flex items-center gap-1"><i className="size-2 rounded-sm bg-accent/70" /> open</span>
-          <span className="flex items-center gap-1"><i className="size-2 rounded-sm bg-emerald-400/70" /> done</span>
+          <span className="flex items-center gap-1"><i className="size-2 rounded-sm bg-ok/70" /> done</span>
         </p>
       </div>
     </section>

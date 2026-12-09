@@ -34,7 +34,7 @@ export const schoolTool: JarvisTool = {
       return {
         data: {
           error:
-            "No school data received yet. The user must connect their Moodle and/or Teams agent on the Connections page in Jarvis.",
+            "No school data received yet. The user must connect their Moodle and/or Teams agent on the Connections page in Saki.",
         },
       };
     }

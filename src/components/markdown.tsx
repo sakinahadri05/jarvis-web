@@ -5,7 +5,7 @@ import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markd
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
 
-// Renders Jarvis's answers: headings, lists, tables, links and code blocks
+// Renders Saki's answers: headings, lists, tables, links and code blocks
 // with syntax colors and a copy button. Raw HTML is not rendered (safe).
 
 function textOf(node: ReactNode): string {
@@ -29,13 +29,13 @@ function CodeBlock({ children }: { children?: ReactNode }) {
   }
 
   return (
-    <div className="my-3 overflow-hidden rounded-lg border border-white/10 bg-black/40">
-      <div className="flex items-center justify-between border-b border-white/5 px-3 py-1.5">
+    <div className="my-3 overflow-hidden rounded-lg border border-line bg-inset">
+      <div className="flex items-center justify-between border-b border-line-soft px-3 py-1.5">
         <span className="font-mono text-xs text-muted">{language || "code"}</span>
         <button
           type="button"
           onClick={copy}
-          className="rounded px-2 py-0.5 text-xs text-muted transition-colors hover:bg-white/5 hover:text-accent"
+          className="rounded px-2 py-0.5 text-xs text-muted transition-colors hover:bg-fill hover:text-accent"
         >
           {copied ? "Copied" : "Copy"}
         </button>
@@ -51,7 +51,7 @@ const components: Components = {
     className ? (
       <code className={className}>{children}</code>
     ) : (
-      <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[0.85em] text-accent">
+      <code className="rounded bg-fill-strong px-1.5 py-0.5 font-mono text-[0.85em] text-accent">
         {children}
       </code>
     ),
@@ -65,7 +65,7 @@ const components: Components = {
           href="/memory"
           className={`my-1 inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs no-underline transition-colors ${
             memory === "forgotten"
-              ? "border-white/10 text-muted hover:border-white/20"
+              ? "border-line text-muted hover:border-line"
               : "border-accent/30 bg-accent/5 text-accent hover:border-accent/50"
           }`}
           title="Open memory"
@@ -99,12 +99,12 @@ const components: Components = {
     </div>
   ),
   th: ({ children }) => (
-    <th className="border-b border-white/15 px-2 py-1.5 text-left font-semibold">{children}</th>
+    <th className="border-b border-line px-2 py-1.5 text-left font-semibold">{children}</th>
   ),
-  td: ({ children }) => <td className="border-b border-white/5 px-2 py-1.5">{children}</td>,
-  hr: () => <hr className="my-4 border-white/10" />,
+  td: ({ children }) => <td className="border-b border-line-soft px-2 py-1.5">{children}</td>,
+  hr: () => <hr className="my-4 border-line" />,
   img: ({ src, alt }) => {
-    // Only show Jarvis's own generated images; anything else becomes a plain link.
+    // Only show Saki's own generated images; anything else becomes a plain link.
     if (typeof src !== "string" || !src.startsWith("/api/images/")) {
       return typeof src === "string" ? (
         <a href={src} target="_blank" rel="noreferrer noopener" className="text-accent underline">
@@ -120,7 +120,7 @@ const components: Components = {
             src={src}
             alt={alt ?? "Generated image"}
             loading="lazy"
-            className="max-h-[28rem] w-auto max-w-full rounded-lg border border-white/10 bg-black/30"
+            className="max-h-[28rem] w-auto max-w-full rounded-lg border border-line bg-inset"
           />
         </a>
         <span className="mt-1.5 flex gap-3 text-xs text-muted">

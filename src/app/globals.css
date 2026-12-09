@@ -1,11 +1,46 @@
 @import "tailwindcss";
 
-:root {
-  --background: #05080f;
-  --surface: #0a1220;
-  --foreground: #dbe7f3;
-  --muted: #7d8fa6;
-  --accent: #22d3ee;
+/* Dark is the default; html.light switches to the light palette.
+   .theme-dark forces the dark palette inside one area (the weather globe). */
+:root,
+.theme-dark {
+  --background: #111113;
+  --surface: #19191c;
+  --foreground: #ececee;
+  --muted: #8f8f98;
+  --accent: #a5adff;
+  --accent-2: #e6b273;
+  --on-accent: #121214;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-soft: rgba(255, 255, 255, 0.05);
+  --fill: rgba(255, 255, 255, 0.04);
+  --fill-strong: rgba(255, 255, 255, 0.09);
+  --inset: rgba(0, 0, 0, 0.25);
+  --danger: #f2a0a0;
+  --warn: #f0b47c;
+  --ok: #8fd5a9;
+  --panel-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+  color-scheme: dark;
+}
+
+html.light {
+  --background: #f5f4f1;
+  --surface: #ffffff;
+  --foreground: #1c1c1f;
+  --muted: #6a6a72;
+  --accent: #4a52c4;
+  --accent-2: #a05f17;
+  --on-accent: #ffffff;
+  --line: rgba(0, 0, 0, 0.1);
+  --line-soft: rgba(0, 0, 0, 0.06);
+  --fill: rgba(0, 0, 0, 0.035);
+  --fill-strong: rgba(0, 0, 0, 0.07);
+  --inset: rgba(0, 0, 0, 0.03);
+  --danger: #b93232;
+  --warn: #a95a0c;
+  --ok: #1d7f46;
+  --panel-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  color-scheme: light;
 }
 
 @theme inline {
@@ -14,42 +49,48 @@
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-on-accent: var(--on-accent);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-fill: var(--fill);
+  --color-fill-strong: var(--fill-strong);
+  --color-inset: var(--inset);
+  --color-danger: var(--danger);
+  --color-warn: var(--warn);
+  --color-ok: var(--ok);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-html {
-  color-scheme: dark;
-}
-
 body {
-  background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(34, 211, 238, 0.08), transparent 60%),
-    var(--background);
+  background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
+  transition: background-color 200ms ease, color 200ms ease;
 }
 
-/* Panel with a thin cyan border and a soft glow. */
+/* Card: quiet surface, hairline border. */
 .hud-panel {
-  background: color-mix(in oklab, var(--surface) 88%, transparent);
-  border: 1px solid rgba(34, 211, 238, 0.18);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 14px;
-  box-shadow:
-    0 0 0 1px rgba(34, 211, 238, 0.03) inset,
-    0 0 24px -12px rgba(34, 211, 238, 0.35);
+  box-shadow: var(--panel-shadow);
 }
 
 .hud-label {
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 0.7rem;
-  letter-spacing: 0.18em;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
 }
 
-.glow-text {
-  text-shadow: 0 0 18px rgba(34, 211, 238, 0.45);
+/* Wordmark. */
+.logo {
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: var(--foreground);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -62,7 +103,7 @@ body {
   }
 }
 
-/* Syntax colors for code blocks (highlight.js classes), tuned to the HUD palette. */
+/* Syntax colors for code blocks (highlight.js classes). Dark first, light below. */
 .hljs-keyword, .hljs-selector-tag, .hljs-built_in, .hljs-literal { color: #c792ea; }
 .hljs-string, .hljs-attr-value, .hljs-template-tag, .hljs-regexp { color: #a5e3a0; }
 .hljs-number, .hljs-symbol, .hljs-bullet { color: #f7b267; }
@@ -73,6 +114,16 @@ body {
 .hljs-meta, .hljs-tag, .hljs-name { color: #7dd3fc; }
 .hljs-deletion { color: #fca5a5; }
 .hljs-addition { color: #86efac; }
+html.light .hljs-keyword, html.light .hljs-selector-tag, html.light .hljs-built_in, html.light .hljs-literal { color: #7c3aed; }
+html.light .hljs-string, html.light .hljs-attr-value, html.light .hljs-template-tag, html.light .hljs-regexp { color: #2f7d32; }
+html.light .hljs-number, html.light .hljs-symbol, html.light .hljs-bullet { color: #b45309; }
+html.light .hljs-comment, html.light .hljs-quote { color: #8a8a93; }
+html.light .hljs-title, html.light .hljs-title.function_, html.light .hljs-section { color: #3b45b8; }
+html.light .hljs-type, html.light .hljs-title.class_, html.light .hljs-class .hljs-title { color: #a16207; }
+html.light .hljs-attr, html.light .hljs-variable, html.light .hljs-property, html.light .hljs-params { color: #1c1c1f; }
+html.light .hljs-meta, html.light .hljs-tag, html.light .hljs-name { color: #0e7490; }
+html.light .hljs-deletion { color: #b91c1c; }
+html.light .hljs-addition { color: #15803d; }
 
 /* Weather globe pins */
 .globe-pin {
@@ -80,8 +131,8 @@ body {
   height: 14px;
   border-radius: 9999px;
   background: var(--accent);
-  border: 2px solid #e6fbff;
-  box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.25), 0 0 24px rgba(34, 211, 238, 0.9);
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 30%, transparent), 0 0 18px color-mix(in oklab, var(--accent) 70%, transparent);
 }
 .globe-fav {
   width: 9px;
