@@ -8,6 +8,7 @@ import { displayName } from "./app-header";
 import { markBriefingSeen, useTodayBriefing } from "./briefing-widget";
 import { ArrowIcon, CalendarIcon, ChevronIcon, SchoolIcon } from "./icons";
 import { weatherIcon } from "./weather-icons";
+import { pickVoice, saveVoiceSettings, speak, speechSupported, useVoices, useVoiceSettings } from "./speech";
 
 // Full-screen briefing, like a lock screen: clock, Saki's headline, and tiles to explore the day.
 // Shown after login and on the first visit of each day. Any key or a click on the background goes home.
@@ -52,12 +53,46 @@ function parseNote(content: string) {
   return { headline, bullets: bullets.slice(0, 3) };
 }
 
+const sentence = (s: string) => {
+  const t = s.replace(/°/g, " degrees").replace(/[·•]/g, ",").trim();
+  return /[.!?]$/.test(t) ? t : `${t}.`;
+};
+
+/** What Saki says out loud: greeting, headline, weather, calendar, then the tips. Short on purpose. */
+function buildScript(name: string, hour: number, note: ReturnType<typeof parseNote> | null, data: BriefingData | null) {
+  const parts = [`${greeting(hour)}${name ? `, ${name}` : ""}.`, `It's ${dateNow()}.`];
+  if (note?.headline) parts.push(sentence(note.headline));
+  const w = data?.weather;
+  if (w && "now" in w && w.now && w.today) {
+    parts.push(
+      `Right now it's ${w.now.temperature} degrees and ${w.now.condition.toLowerCase()}.`,
+      `Today between ${w.today.min} and ${w.today.max} degrees, with a ${w.today.rain_chance} percent chance of rain.`,
+    );
+  }
+  const c = data?.calendar;
+  if (c && !("error" in c) && c.connected && "today" in c) {
+    const today = c.today ?? [];
+    if (today.length === 0) parts.push("Nothing in your calendar today.");
+    else {
+      parts.push(`You have ${today.length} ${today.length === 1 ? "event" : "events"} today.`);
+      today.slice(0, 3).forEach((e) => parts.push(sentence(`${e.when}, ${e.title}`)));
+    }
+  }
+  (note?.bullets ?? []).forEach((b) => parts.push(sentence(b)));
+  return parts.join(" ");
+}
+
 export function BriefingScreen() {
   const router = useRouter();
   const { briefing, status, create } = useTodayBriefing();
   const rootRef = useRef<HTMLDivElement>(null);
   const leavingRef = useRef(false);
   const [name, setName] = useState("");
+  const [speech, setSpeech] = useState<"idle" | "playing" | "blocked">("idle");
+  const stopRef = useRef<(() => void) | null>(null);
+  const autoRef = useRef(false);
+  const voiceSettings = useVoiceSettings();
+  const voices = useVoices();
 
   const time = useSyncExternalStore(subscribeTick, timeNow, () => "");
   const date = useSyncExternalStore(subscribeTick, dateNow, () => "");
@@ -69,6 +104,11 @@ export function BriefingScreen() {
     rootRef.current?.classList.remove("is-leaving");
     markBriefingSeen();
     router.prefetch(HOME);
+    autoRef.current = false; // read aloud again on every visit
+    return () => {
+      stopRef.current?.();
+      stopRef.current = null;
+    };
   }, [router]);
 
   useEffect(() => {
@@ -80,6 +120,7 @@ export function BriefingScreen() {
   function leave(to = HOME) {
     if (leavingRef.current) return;
     leavingRef.current = true;
+    stopSpeaking();
     rootRef.current?.classList.add("is-leaving");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setTimeout(() => router.push(to), reduced ? 0 : 300);
@@ -96,7 +137,7 @@ export function BriefingScreen() {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (["Shift", "Control", "Alt", "Meta", "Tab", "CapsLock"].includes(e.key)) return;
       const target = e.target as HTMLElement | null;
-      if (target?.closest("input, textarea")) return;
+      if (target?.closest("input, textarea, select")) return;
       if (target?.closest("button, a, [role=slider], [role=tab]") && /^(Enter| |Arrow|Home|End)/.test(e.key)) return;
       e.preventDefault();
       leave();
@@ -121,6 +162,32 @@ export function BriefingScreen() {
   const data = briefing?.data ?? null;
   const preparing = !briefing && (status === "loading" || status === "writing");
   const note = briefing ? parseNote(briefing.content) : null;
+  const script = briefing ? buildScript(name, hour, note, data) : "";
+
+  function startSpeaking() {
+    stopRef.current?.();
+    stopRef.current = speak(script, voiceSettings, pickVoice(voices, voiceSettings.voiceURI), {
+      onStart: () => setSpeech("playing"),
+      onEnd: () => setSpeech("idle"),
+      onBlocked: () => setSpeech("blocked"),
+    });
+  }
+
+  function stopSpeaking() {
+    stopRef.current?.();
+    stopRef.current = null;
+  }
+
+  // Read the briefing aloud by itself once it is there (if the browser allows it; otherwise "Tap to listen").
+  const voicesReady = voices.length > 0 || !voiceSettings.voiceURI;
+  useEffect(() => {
+    if (!script || !name || !voiceSettings.auto || !voicesReady || autoRef.current || !speechSupported()) return;
+    const t = setTimeout(() => {
+      autoRef.current = true;
+      startSpeaking();
+    }, 500);
+    return () => clearTimeout(t);
+  });
 
   return (
     <div ref={rootRef} onClick={onBackgroundClick} className="briefing-screen fixed inset-0 overflow-x-hidden overflow-y-auto bg-background">
@@ -128,6 +195,12 @@ export function BriefingScreen() {
         <header className="flex h-12 items-center justify-between gap-3">
           <span className="logo text-sm">SAKI</span>
           <div className="flex items-center gap-1">
+            {speechSupported() && script && (
+              <SpeechControls
+                playing={speech === "playing"}
+                onToggle={() => (speech === "playing" ? stopSpeaking() : startSpeaking())}
+              />
+            )}
             <button
               type="button"
               onClick={() => create(true)}
@@ -173,6 +246,15 @@ export function BriefingScreen() {
               </p>
             ) : null}
           </div>
+          {speech === "blocked" && (
+            <button
+              type="button"
+              onClick={startSpeaking}
+              className="rise mt-5 inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm text-muted transition-colors hover:text-foreground active:bg-fill"
+            >
+              <SpeakerIcon className="size-4" /> Tap to listen
+            </button>
+          )}
         </section>
 
         {/* Tiles */}
@@ -202,6 +284,119 @@ export function BriefingScreen() {
       <div className="pointer-events-none fixed inset-x-0 bottom-0 bg-gradient-to-t from-background via-background/90 to-transparent pb-[max(1rem,var(--safe-bottom))] pt-10">
         <p className="briefing-hint text-center text-xs text-muted">Press any key or click outside the cards to continue</p>
       </div>
+    </div>
+  );
+}
+
+/* ---------- read aloud ---------- */
+
+function SpeakerIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" />
+    </svg>
+  );
+}
+
+function SpeechControls({ playing, onToggle }: { playing: boolean; onToggle: () => void }) {
+  const settings = useVoiceSettings();
+  const voices = useVoices();
+  const [open, setOpen] = useState(false);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const current = voices.find((v) => v.voiceURI === settings.voiceURI) ?? voices[0];
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => !boxRef.current?.contains(e.target as Node) && setOpen(false);
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [open]);
+
+  function preview(uri: string | null, rate = settings.rate) {
+    const next = { ...settings, voiceURI: uri, rate };
+    speak("Hi, I'm Saki. This is how your briefing will sound.", next, pickVoice(voices, uri));
+  }
+
+  return (
+    <div ref={boxRef} className="relative flex items-center">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-label={playing ? "Stop reading" : "Read the briefing aloud"}
+        title={playing ? "Stop" : "Listen"}
+        className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm transition-colors hover:bg-fill ${
+          playing ? "text-accent" : "text-muted hover:text-foreground"
+        }`}
+      >
+        {playing ? (
+          <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden>
+            <rect x="6" y="6" width="12" height="12" rx="2" />
+          </svg>
+        ) : (
+          <SpeakerIcon className="size-4" />
+        )}
+        <span className="hidden sm:inline">{playing ? "Stop" : "Listen"}</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-label="Voice settings"
+        aria-expanded={open}
+        className="grid size-8 place-items-center rounded-lg text-muted transition-colors hover:bg-fill hover:text-foreground"
+      >
+        <ChevronIcon className={`size-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <div className="menu-pop absolute right-0 top-full z-40 mt-1.5 w-[min(18rem,calc(100vw-2rem))] space-y-4 rounded-xl border border-line bg-surface p-4 text-sm shadow-lg">
+          <label className="block">
+            <span className="text-xs text-muted">Voice</span>
+            <select
+              value={current?.voiceURI ?? ""}
+              onChange={(e) => {
+                saveVoiceSettings({ voiceURI: e.target.value });
+                preview(e.target.value);
+              }}
+              className="mt-1 w-full rounded-lg border border-line bg-inset px-2 py-2 text-base outline-none focus:border-accent/50"
+            >
+              {voices.length === 0 && <option value="">Default voice</option>}
+              {voices.map((v) => (
+                <option key={v.voiceURI} value={v.voiceURI}>
+                  {v.name} ({v.lang})
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="flex justify-between text-xs text-muted">
+              Speed <span className="tabular-nums">{settings.rate.toFixed(1)}×</span>
+            </span>
+            <input
+              type="range"
+              min={0.7}
+              max={1.5}
+              step={0.1}
+              value={settings.rate}
+              onChange={(e) => saveVoiceSettings({ rate: Number(e.target.value) })}
+              onPointerUp={() => preview(settings.voiceURI)}
+              className="mt-2 w-full accent-[var(--accent)]"
+            />
+          </label>
+          <label className="flex items-center justify-between gap-3">
+            <span>Read aloud automatically</span>
+            <input
+              type="checkbox"
+              checked={settings.auto}
+              onChange={(e) => saveVoiceSettings({ auto: e.target.checked })}
+              className="size-4 accent-[var(--accent)]"
+            />
+          </label>
+          <p className="text-xs leading-relaxed text-muted">
+            More natural voices: on iPhone go to Settings → Accessibility → Spoken Content → Voices → English and download
+            an &quot;Enhanced&quot; or &quot;Premium&quot; voice. It then shows up here.
+          </p>
+        </div>
+      )}
     </div>
   );
 }
