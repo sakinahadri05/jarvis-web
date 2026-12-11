@@ -8,7 +8,7 @@ import { displayName } from "./app-header";
 import { markBriefingSeen, useTodayBriefing } from "./briefing-widget";
 import { ArrowIcon, CalendarIcon, ChevronIcon, SchoolIcon } from "./icons";
 import { weatherIcon } from "./weather-icons";
-import { canReadAloud, saveVoiceSettings, say, useAzure, useVoices, useVoiceSettings, type AzureVoice } from "./speech";
+import { canReadAloud, saveVoiceSettings, say, useAzure, useVoices, useVoiceSettings } from "./speech";
 
 // Full-screen briefing, like a lock screen: clock, Saki's headline, and tiles to explore the day.
 // Shown after login and on the first visit of each day. Any key or a click on the background goes home.
@@ -303,17 +303,7 @@ function SpeakerIcon({ className = "" }: { className?: string }) {
   );
 }
 
-const DEVICE = "device";
 const SAMPLE = "Hi, I'm Saki. This is how your briefing will sound.";
-
-/** Azure locales for the language picker: English first, then alphabetical. */
-function languagesOf(voices: AzureVoice[]) {
-  const seen = new Map<string, string>();
-  voices.forEach((v) => seen.set(v.locale, v.localeName));
-  return [...seen.entries()].sort(
-    ([a, an], [b, bn]) => Number(b.startsWith("en")) - Number(a.startsWith("en")) || an.localeCompare(bn),
-  );
-}
 
 function SpeechControls({ playing, onToggle }: { playing: boolean; onToggle: () => void }) {
   const settings = useVoiceSettings();
@@ -326,9 +316,6 @@ function SpeechControls({ playing, onToggle }: { playing: boolean; onToggle: () 
   const usingAzure = azureOn && settings.engine === "azure";
   const azureVoiceId = settings.azureVoice ?? az.defaultVoice;
   const azureVoice = az.voices.find((v) => v.id === azureVoiceId);
-  const [langPick, setLangPick] = useState<string | null>(null);
-  const language = langPick ?? (usingAzure ? (azureVoice?.locale ?? "en-US") : DEVICE);
-  const languages = azureOn ? languagesOf(az.voices) : [];
   const currentDevice = deviceVoices.find((v) => v.voiceURI === settings.voiceURI) ?? deviceVoices[0];
 
   useEffect(() => {
@@ -343,13 +330,8 @@ function SpeechControls({ playing, onToggle }: { playing: boolean; onToggle: () 
     say(SAMPLE, { ...settings, ...patch }, deviceVoices);
   }
 
-  const voiceOptions =
-    language === DEVICE
-      ? deviceVoices.map((v) => ({ id: v.voiceURI, label: `${v.name} (${v.lang})` }))
-      : az.voices
-          .filter((v) => v.locale === language)
-          .map((v) => ({ id: v.id, label: `${v.name} · ${v.gender}${v.multilingual ? " · multilingual" : ""}` }));
-  const selectedVoice = language === DEVICE ? (currentDevice?.voiceURI ?? "") : usingAzure && azureVoice?.locale === language ? azureVoiceId : "";
+  // One list, US English only: Microsoft voices first, the device's own below.
+  const selectedVoice = usingAzure ? `azure:${azureVoice?.id ?? azureVoiceId}` : `device:${currentDevice?.voiceURI ?? ""}`;
 
   const field = "mt-1 w-full rounded-lg border border-line bg-inset px-2 py-2 text-base outline-none focus:border-accent/50";
 
@@ -384,36 +366,35 @@ function SpeechControls({ playing, onToggle }: { playing: boolean; onToggle: () 
       </button>
       {open && (
         <div className="menu-pop absolute right-0 top-full z-40 mt-1.5 w-[min(20rem,calc(100vw-2rem))] space-y-4 rounded-xl border border-line bg-surface p-4 text-sm shadow-lg">
-          {azureOn && (
-            <label className="block">
-              <span className="text-xs text-muted">Language</span>
-              <select value={language} onChange={(e) => setLangPick(e.target.value)} className={field}>
-                {languages.map(([id, label]) => (
-                  <option key={id} value={id}>
-                    {label}
-                  </option>
-                ))}
-                <option value={DEVICE}>Voices on this device</option>
-              </select>
-            </label>
-          )}
           <label className="block">
-            <span className="text-xs text-muted">Voice{azureOn && language !== DEVICE ? " · Microsoft" : ""}</span>
+            <span className="text-xs text-muted">Voice (US English)</span>
             <select
               value={selectedVoice}
-              onChange={(e) =>
-                language === DEVICE
-                  ? choose({ engine: "device", voiceURI: e.target.value })
-                  : choose({ engine: "azure", azureVoice: e.target.value })
-              }
+              onChange={(e) => {
+                const [kind, ...rest] = e.target.value.split(":");
+                const id = rest.join(":");
+                choose(kind === "azure" ? { engine: "azure", azureVoice: id } : { engine: "device", voiceURI: id });
+              }}
               className={field}
             >
-              {!selectedVoice && <option value="">Choose a voice…</option>}
-              {voiceOptions.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.label}
-                </option>
-              ))}
+              {azureOn && (
+                <optgroup label="Microsoft">
+                  {az.voices.map((v) => (
+                    <option key={v.id} value={`azure:${v.id}`}>
+                      {v.name} · {v.gender}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {deviceVoices.length > 0 && (
+                <optgroup label="This device">
+                  {deviceVoices.map((v) => (
+                    <option key={v.voiceURI} value={`device:${v.voiceURI}`}>
+                      {v.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
           </label>
           <label className="block">
@@ -444,7 +425,7 @@ function SpeechControls({ playing, onToggle }: { playing: boolean; onToggle: () 
             {az.status === "off"
               ? "Natural Microsoft voices are not set up yet (AZURE_SPEECH_KEY and AZURE_SPEECH_REGION in Vercel)."
               : azureOn
-                ? "The briefing is in English: English or “multilingual” voices sound best."
+                ? "Microsoft voices sound the most natural."
                 : "Loading voices…"}
           </p>
         </div>

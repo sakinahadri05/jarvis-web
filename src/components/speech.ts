@@ -70,7 +70,7 @@ const NO_VOICES: SpeechSynthesisVoice[] = [];
 function readVoices() {
   const all = window.speechSynthesis.getVoices();
   const english = all
-    .filter((v) => v.lang.toLowerCase().startsWith("en") && !NOVELTY.has(baseName(v)))
+    .filter((v) => /^en[-_]US/i.test(v.lang) && !NOVELTY.has(baseName(v))) // US English only
     .sort((a, b) => quality(b) - quality(a) || a.name.localeCompare(b.name));
   // Same list as before -> same array, so React does not re-render for nothing.
   if (english.length !== voiceCache.length || english.some((v, i) => v.voiceURI !== voiceCache[i]?.voiceURI)) {
@@ -84,7 +84,6 @@ function quality(v: SpeechSynthesisVoice) {
   let q = 0;
   if (/premium/i.test(v.name)) q += 4;
   if (/enhanced|natural|neural/i.test(v.name)) q += 3;
-  if (/^en-(GB|US)/i.test(v.lang)) q += 1;
   if (v.localService) q += 0.5;
   return q;
 }
@@ -159,7 +158,7 @@ export function speak(text: string, settings: VoiceSettings, voice: SpeechSynthe
       u.voice = voice;
       u.lang = voice.lang;
     } else {
-      u.lang = "en-GB";
+      u.lang = "en-US";
     }
     u.rate = settings.rate;
     if (i === 0) {

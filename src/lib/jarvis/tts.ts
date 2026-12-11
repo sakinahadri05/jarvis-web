@@ -43,7 +43,7 @@ export async function synthesize(text: string, voice: string, rate: number): Pro
 
 let voiceCache: { at: number; voices: AzureVoice[] } | null = null;
 
-/** Every neural voice Azure offers in this region (cached for a day). */
+/** Every US English neural voice Azure offers in this region (cached for a day). */
 export async function listVoices(): Promise<AzureVoice[]> {
   const cfg = config();
   if (!cfg) throw new Error("Azure Speech is not configured");
@@ -63,7 +63,7 @@ export async function listVoices(): Promise<AzureVoice[]> {
     SecondaryLocaleList?: string[];
   }[];
   const voices = raw
-    .filter((v) => (v.VoiceType ?? "Neural").startsWith("Neural"))
+    .filter((v) => v.Locale === "en-US" && (v.VoiceType ?? "Neural").startsWith("Neural"))
     .map((v) => ({
       id: v.ShortName,
       name: v.DisplayName,
