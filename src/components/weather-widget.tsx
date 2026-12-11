@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { LocationState } from "./use-location";
+import { weatherIcon } from "./weather-icons";
 
 type Report = {
   location: string;
@@ -36,7 +37,6 @@ export function WeatherWidget({ location }: { location: LocationState }) {
   const [report, setReport] = useState<Report | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [refreshKey, setRefreshKey] = useState(0);
   const [globeOpen, setGlobeOpen] = useState(false);
   const [opening, startOpening] = useTransition();
   const triggerRef = useRef<HTMLDivElement>(null);
@@ -68,34 +68,14 @@ export function WeatherWidget({ location }: { location: LocationState }) {
     return () => {
       cancelled = true;
     };
-  }, [location.status, location.coords, refreshKey]);
-
-  function refresh() {
-    setLoading(true);
-    setRefreshKey((k) => k + 1);
-  }
+  }, [location.status, location.coords]);
 
   return (
-    <section className="hud-panel p-4">
-      <div className="flex items-center justify-between">
-        <h2 className="hud-label">Weather</h2>
-        <button
-          onClick={refresh}
-          disabled={loading || location.status !== "ready"}
-          className="text-xs text-muted transition-colors hover:text-accent disabled:opacity-40"
-          aria-label="Refresh weather"
-        >
-          Refresh
-        </button>
-      </div>
-
+    <div className="rail-row">
       {error ? (
-        <p className="mt-3 text-sm text-danger">{error}</p>
+        <p className="text-sm text-danger">{error}</p>
       ) : !report ? (
-        <div className="mt-3 space-y-2" aria-busy="true">
-          <div className="h-9 w-24 animate-pulse rounded bg-fill" />
-          <div className="h-4 w-36 animate-pulse rounded bg-fill" />
-        </div>
+        <div className="h-10 animate-pulse rounded-md bg-fill" aria-busy="true" />
       ) : (
         <div
           ref={triggerRef}
@@ -110,34 +90,27 @@ export function WeatherWidget({ location }: { location: LocationState }) {
           }}
           aria-disabled={opening}
           aria-label={`Weather: ${report.temperature}°, ${report.condition}. Open the world weather globe`}
-          className={`group mt-2 block w-full cursor-pointer rounded-lg text-left transition-opacity focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent ${loading || opening ? "opacity-50" : ""}`}
+          title="Open the world weather globe"
+          className={`group -m-1.5 flex cursor-pointer items-center gap-3 rounded-lg p-1.5 transition-colors hover:bg-fill focus-visible:outline-2 focus-visible:outline-accent ${loading || opening ? "opacity-50" : ""}`}
         >
-          <div className="flex items-end justify-between gap-3">
-            <div>
-              <p className="text-4xl font-light tabular-nums text-accent">
-                {report.temperature}°
-              </p>
-              <p className="mt-1 text-sm">{report.condition}</p>
-            </div>
-            <div className="text-right text-sm tabular-nums text-muted">
-              <p>
-                H {report.max}° · L {report.min}°
-              </p>
-              <p>Feels {report.feelsLike}°</p>
-            </div>
-          </div>
-          <div className="mt-3 flex justify-between border-t border-line-soft pt-3 text-xs text-muted">
-            <span className="truncate">{report.location}</span>
-            <span className="shrink-0 tabular-nums">
-              {report.windSpeed} km/h · {report.humidity}%
+          <span className="w-7 text-center text-xl" aria-hidden>
+            {weatherIcon(report.code, report.isDay)}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm">
+              <span className="font-medium tabular-nums">{report.temperature}°</span>{" "}
+              <span className="text-muted">{report.condition}</span>
             </span>
-          </div>
-          <p className="mt-2 text-xs text-muted transition-colors group-hover:text-accent">
-            {opening ? "Opening Earth…" : "🌍 Explore the world →"}
-          </p>
+            <span className="block truncate text-xs text-muted">
+              H {report.max}° · L {report.min}° · {report.location}
+            </span>
+          </span>
+          <span className="shrink-0 text-xs text-muted opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+            {opening ? "…" : "Globe"}
+          </span>
         </div>
       )}
       {globeOpen && <WeatherGlobe home={location.coords} onClose={closeGlobe} />}
-    </section>
+    </div>
   );
 }

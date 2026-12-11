@@ -3,7 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/env";
 
 // /api/cron is called by Vercel Cron without a login; the route checks CRON_SECRET itself.
-const PUBLIC_PATHS = ["/login", "/api/cron"];
+// The manifest and app icons are fetched by the phone without the login cookie ("Add to Home Screen").
+const PUBLIC_PATHS = ["/login", "/api/cron", "/manifest.webmanifest", "/icon", "/apple-icon"];
 
 // Refreshes the Supabase session cookie and redirects logged-out users to /login.
 export async function updateSession(request: NextRequest) {

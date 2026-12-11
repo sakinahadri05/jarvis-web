@@ -1,9 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { ThemeToggle } from "./theme-toggle";
 
 type Memory = { id: string; content: string; created_at: string; updated_at: string };
 
@@ -126,24 +124,7 @@ export function MemoryManager() {
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 p-3 sm:p-5">
-      <header className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Link href="/" className="logo text-xl">
-            SAKI
-          </Link>
-          <span className="hud-label">Memory</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <Link
-            href="/"
-            className="rounded-lg border border-line px-3 py-1.5 text-sm text-muted transition-colors hover:border-accent/40 hover:text-foreground"
-          >
-            ← Back to chat
-          </Link>
-        </div>
-      </header>
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-3 py-5 sm:px-5">
 
       <section className="hud-panel p-4 sm:p-5">
         <h1 className="text-lg font-medium">What Saki knows about you</h1>

@@ -14,6 +14,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { ChatEvent } from "@/lib/jarvis/events";
 import type { Coords } from "./use-location";
 import { Markdown } from "./markdown";
+import { PlusIcon } from "./icons";
 
 type Message = { id: string; role: "user" | "assistant"; content: string };
 type Conversation = { id: string; title: string; updated_at: string };
@@ -43,6 +44,9 @@ export function ChatPanel({ coords, sidebarTop }: { coords?: Coords; sidebarTop:
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  // "/?ask=...&send=1" sends the question right away (used by the briefing screen).
+  const autoSendRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
 
   const loadConversations = useCallback(async () => {
@@ -129,7 +133,9 @@ export function ChatPanel({ coords, sidebarTop }: { coords?: Coords; sidebarTop:
   // "/?ask=..." (from the School page) starts a new chat with that question ready to send.
   useEffect(() => {
     let cancelled = false;
-    const ask = new URLSearchParams(window.location.search).get("ask")?.trim().slice(0, 2000);
+    const params = new URLSearchParams(window.location.search);
+    const ask = params.get("ask")?.trim().slice(0, 2000);
+    autoSendRef.current = Boolean(ask) && params.get("send") === "1";
     fetchConversations().then((list) => {
       if (cancelled) return;
       setConversations(list);
@@ -159,6 +165,13 @@ export function ChatPanel({ coords, sidebarTop }: { coords?: Coords; sidebarTop:
     window.addEventListener("jarvis:open-conversation", onOpen);
     return () => window.removeEventListener("jarvis:open-conversation", onOpen);
   }, [loadConversations, openConversation]);
+
+  useEffect(() => {
+    if (autoSendRef.current && input) {
+      autoSendRef.current = false;
+      formRef.current?.requestSubmit();
+    }
+  }, [input]);
 
   // Keep the newest message in view.
   useEffect(() => {
@@ -252,32 +265,22 @@ export function ChatPanel({ coords, sidebarTop }: { coords?: Coords; sidebarTop:
   }
 
   const history = (
-    <section className="hud-panel flex min-h-0 w-full min-w-0 flex-1 flex-col p-2">
-      <div className="flex items-center justify-between px-2 py-1.5">
-        <h2 className="hud-label">History</h2>
-        <button
-          onClick={newConversation}
-          className="rounded-md px-2 py-1 text-xs text-accent transition-colors hover:bg-accent/10"
-        >
-          + New chat
-        </button>
-      </div>
-      <ul className="min-h-0 min-w-0 flex-1 space-y-0.5 overflow-y-auto">
-        {conversations.length === 0 && (
-          <li className="px-2 py-2 text-sm text-muted">No conversations yet.</li>
-        )}
+    <section className="flex min-h-0 w-full min-w-0 flex-1 flex-col">
+      <h2 className="rail-label">Chats</h2>
+      <ul className="min-h-0 min-w-0 flex-1 space-y-px overflow-y-auto">
+        {conversations.length === 0 && <li className="px-2.5 py-2 text-sm text-muted">No conversations yet.</li>}
         {conversations.map((c) => (
           <li
             key={c.id}
-            className={`group flex items-center rounded-md transition-colors ${
-              c.id === activeId ? "bg-accent/10" : "hover:bg-fill"
+            className={`group flex items-center rounded-lg transition-colors ${
+              c.id === activeId ? "bg-fill-strong" : "hover:bg-fill"
             }`}
           >
             <button
               onClick={() => openConversation(c.id)}
               title={c.title}
-              className={`block min-w-0 flex-1 truncate px-2 py-1.5 text-left text-sm ${
-                c.id === activeId ? "text-accent" : "text-muted group-hover:text-foreground"
+              className={`block min-w-0 flex-1 truncate px-2.5 py-1.5 text-left text-sm ${
+                c.id === activeId ? "text-foreground" : "text-muted group-hover:text-foreground"
               }`}
             >
               {c.title}
@@ -298,7 +301,7 @@ export function ChatPanel({ coords, sidebarTop }: { coords?: Coords; sidebarTop:
         <button
           onClick={deleteAllConversations}
           disabled={deletingId !== null}
-          className="mt-1 self-end px-2 py-1 text-xs text-muted transition-colors hover:text-danger disabled:opacity-40"
+          className="mt-1 self-start px-2.5 py-1 text-xs text-muted transition-colors hover:text-danger disabled:opacity-40"
         >
           Delete all chats
         </button>
@@ -307,24 +310,23 @@ export function ChatPanel({ coords, sidebarTop }: { coords?: Coords; sidebarTop:
   );
 
   return (
-    <div className="grid min-h-0 flex-1 gap-4 md:grid-cols-[280px_minmax(0,1fr)]">
-      <aside className="flex min-h-0 min-w-0 flex-col gap-4">
+    <div className="grid min-h-0 flex-1 gap-5 md:grid-cols-[260px_minmax(0,1fr)]">
+      <aside className="flex min-h-0 min-w-0 flex-col gap-5">
+        <button
+          onClick={newConversation}
+          className="flex items-center justify-center gap-2 rounded-lg border border-line py-2 text-sm text-foreground transition-colors hover:bg-fill"
+        >
+          <PlusIcon className="size-4" />
+          New chat
+        </button>
         {sidebarTop}
-        <div className="flex gap-2 md:hidden">
-          <button
-            onClick={() => setShowHistory((v) => !v)}
-            className="flex-1 rounded-lg border border-line py-2 text-sm text-muted"
-            aria-expanded={showHistory}
-          >
-            {showHistory ? "Hide history" : "Show history"}
-          </button>
-          <button
-            onClick={newConversation}
-            className="flex-1 rounded-lg border border-accent/30 py-2 text-sm text-accent"
-          >
-            + New chat
-          </button>
-        </div>
+        <button
+          onClick={() => setShowHistory((v) => !v)}
+          className="rounded-lg py-1.5 text-sm text-muted transition-colors hover:bg-fill hover:text-foreground md:hidden"
+          aria-expanded={showHistory}
+        >
+          {showHistory ? "Hide chats" : "Show chats"}
+        </button>
         <div className={`${showHistory ? "flex max-h-64" : "hidden"} min-h-0 min-w-0 flex-1 md:flex md:max-h-none`}>
           {history}
         </div>
@@ -352,7 +354,7 @@ export function ChatPanel({ coords, sidebarTop }: { coords?: Coords; sidebarTop:
           )}
         </div>
 
-        <form onSubmit={send} className="border-t border-line-soft p-3">
+        <form ref={formRef} onSubmit={send} className="border-t border-line-soft p-3">
           <div className="flex items-end gap-2 rounded-xl border border-line bg-inset p-2 focus-within:border-accent/50">
             <textarea
               ref={inputRef}

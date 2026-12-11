@@ -10,7 +10,26 @@ import { loadSchool } from "./school";
 // Morning briefing: weather, today's calendar and what is due at school, written by the model
 // from real data only. One per user and day, stored in `briefings` and posted as a chat.
 
-export type Briefing = { day: string; content: string; conversationId: string | null; createdAt: string };
+export type Briefing = {
+  day: string;
+  content: string;
+  conversationId: string | null;
+  createdAt: string;
+  /** The facts the text was written from (shown as cards on the briefing screen). */
+  data: BriefingData | null;
+};
+
+const SELECT = "day, content, data, conversation_id, created_at";
+
+type Row = { day: string; content: string; data: unknown; conversation_id: string | null; created_at: string };
+
+const fromRow = (r: Row): Briefing => ({
+  day: r.day,
+  content: r.content,
+  conversationId: r.conversation_id,
+  createdAt: r.created_at,
+  data: (r.data as BriefingData | null) ?? null,
+});
 
 /** Time zone for the scheduled briefing (the cron has no browser). */
 export function briefingTimeZone(): string {
@@ -20,13 +39,11 @@ export function briefingTimeZone(): string {
 export async function getBriefing(supabase: SupabaseClient, userId: string, day: string): Promise<Briefing | null> {
   const { data } = await supabase
     .from("briefings")
-    .select("day, content, conversation_id, created_at")
+    .select(SELECT)
     .eq("user_id", userId)
     .eq("day", day)
     .maybeSingle();
-  return data
-    ? { day: data.day, content: data.content, conversationId: data.conversation_id, createdAt: data.created_at }
-    : null;
+  return data ? fromRow(data as Row) : null;
 }
 
 // Two calls at the same time (e.g. widget + cron) must not create two briefings.
@@ -77,10 +94,10 @@ export async function ensureBriefing(
     const { data: row, error } = await supabase
       .from("briefings")
       .upsert({ user_id: userId, day, content, data, conversation_id: conversationId }, { onConflict: "user_id,day" })
-      .select("day, content, conversation_id, created_at")
+      .select(SELECT)
       .single();
     if (error || !row) throw new Error("Could not save the briefing.");
-    return { day: row.day, content: row.content, conversationId: row.conversation_id, createdAt: row.created_at };
+    return fromRow(row as Row);
   })();
 
   running.set(key, job);
@@ -93,7 +110,7 @@ export async function ensureBriefing(
 
 /* ---------- data ---------- */
 
-type BriefingData = Awaited<ReturnType<typeof collectData>>;
+export type BriefingData = Awaited<ReturnType<typeof collectData>>;
 
 async function collectData(supabase: SupabaseClient, userId: string, timeZone: string, today: string) {
   const [weather, calendar, school] = await Promise.all([
@@ -140,16 +157,25 @@ async function weatherPart(timeZone: string) {
         part: name,
         temperature: Math.round(hours.reduce((s, h) => s + h.temperature, 0) / hours.length),
         condition: describeWeatherCode(common),
+        code: common,
         rain_chance: Math.max(...hours.map((h) => h.precipitation)),
       },
     ];
   });
   return {
     place: w.location,
-    now: { temperature: w.temperature, feels_like: w.feelsLike, condition: w.condition, wind_kmh: w.windSpeed },
+    now: { temperature: w.temperature, feels_like: w.feelsLike, condition: w.condition, code: w.code, is_day: w.isDay, wind_kmh: w.windSpeed },
     today: { min: w.min, max: w.max, rain_chance: w.daily[0]?.precipitation ?? 0, sunrise: w.sunrise?.slice(11), sunset: w.sunset?.slice(11) },
     dayparts,
-    tomorrow: w.daily[1] ? { min: w.daily[1].min, max: w.daily[1].max, condition: describeWeatherCode(w.daily[1].code) } : undefined,
+    // For the interactive chart on the briefing screen (not needed by the model, but cheap).
+    hourly: w.hourly.slice(0, 18).map((h) => ({
+      time: h.time.slice(11, 16),
+      temperature: Math.round(h.temperature),
+      code: h.code,
+      is_day: h.isDay,
+      rain_chance: h.precipitation,
+    })),
+    tomorrow: w.daily[1] ? { min: w.daily[1].min, max: w.daily[1].max, condition: describeWeatherCode(w.daily[1].code), code: w.daily[1].code } : undefined,
   };
 }
 
@@ -213,16 +239,15 @@ async function schoolPart(supabase: SupabaseClient, userId: string, today: strin
 /* ---------- writing ---------- */
 
 const RULES = `
-You are writing the user's morning briefing. Use ONLY the JSON data you get; never invent events, deadlines or numbers.
-Format: Markdown, short (about 120-180 words), easy to read on a phone. No tables, no top heading.
-1. One short greeting line with the weekday (use their name if you know it).
-2. **Weather** - one or two lines: now, high/low, rain or wind worth knowing, what to wear if useful.
-3. **Today** - calendar events of today with times; add tomorrow only if something notable is early or important.
-4. **School** - in this order: overdue submissions, submissions due in the next 3 days (with where to submit),
-   exams in the next 14 days with a countdown. For the nearest exam suggest one concrete study step for today.
-   Homework without submission only in a half sentence, if at all.
-5. One short closing line.
-Skip a section that has no data. If a source failed, is not connected or its data is older than 2 days, say so in one short line.
+You are writing the user's morning briefing for a lock screen. Use ONLY the JSON data you get; never invent events, deadlines or numbers.
+The screen already shows the weather, calendar and school data as cards, so do not repeat numbers or lists.
+Your job is the judgement: what matters most today and what to do about it.
+Format, exactly:
+Line 1: one headline sentence, max 14 words, the single most important thing today. No greeting, no heading marks, no bold.
+Then 2 or 3 bullet points ("- "), max 12 words each: concrete actions or tips (what to wear or bring,
+what to submit first and where, one small study step for the nearest exam, a free evening to use).
+Nothing else: no intro, no closing line, no section titles.
+If a source failed, is not connected or its data is older than 2 days, one bullet may say so briefly.
 `.trim();
 
 async function writeBriefing(supabase: SupabaseClient, userId: string, timeZone: string, data: BriefingData): Promise<string> {
@@ -239,7 +264,7 @@ async function writeBriefing(supabase: SupabaseClient, userId: string, timeZone:
           role: "system",
           content: [PERSONA, LANGUAGE_RULE, memoriesForPrompt((mems ?? []) as Memory[], timeZone), RULES].join("\n\n"),
         },
-        { role: "user", content: `Briefing data:\n${JSON.stringify(data)}` },
+        { role: "user", content: `Briefing data:\n${JSON.stringify(data, (key, value) => (key === "hourly" ? undefined : value))}` },
       ],
       onText: () => {},
       signal: AbortSignal.timeout(60_000),
@@ -254,23 +279,18 @@ async function writeBriefing(supabase: SupabaseClient, userId: string, timeZone:
 
 /** Fallback without the model, so a briefing always exists. */
 function plainBriefing(d: BriefingData): string {
-  const lines = [`Good morning. Here is ${d.date}.`];
-  const w = d.weather;
-  if ("now" in w && w.now && w.today) {
-    lines.push(`**Weather** - ${w.place}: ${w.now.temperature}° and ${w.now.condition.toLowerCase()}, today ${w.today.min}° to ${w.today.max}°, rain chance ${w.today.rain_chance}%.`);
-  }
-  const c = d.calendar;
-  if ("today" in c && c.today) {
-    lines.push(c.today.length ? `**Today** - ${c.today.map((e) => `${e.title} (${e.when})`).join("; ")}.` : "**Today** - nothing in your calendar.");
-  }
+  const points: string[] = [];
+  let headline = "A quiet day - nothing urgent.";
   const s = d.school;
-  if ("overdue" in s && s.overdue) {
-    const parts = [
-      ...s.overdue.map((t) => `overdue: ${t.subject} ${t.title}`),
-      ...(s.due_next_3_days ?? []).map((t) => `${t.subject} ${t.title} due in ${t.in_days} day(s)`),
-      ...(s.exams_next_14_days ?? []).map((e) => `exam ${e.subject} ${e.title} in ${e.in_days} day(s)`),
-    ];
-    lines.push(parts.length ? `**School** - ${parts.join("; ")}.` : "**School** - nothing urgent.");
+  if ("overdue" in s && s.overdue?.length) {
+    headline = `${s.overdue.length} school ${s.overdue.length === 1 ? "task is" : "tasks are"} overdue.`;
+    points.push(`Start with ${s.overdue[0].subject}: ${s.overdue[0].title}.`);
+  } else if ("due_next_3_days" in s && s.due_next_3_days?.length) {
+    headline = `${s.due_next_3_days[0].subject} is due ${s.due_next_3_days[0].in_days === 0 ? "today" : `in ${s.due_next_3_days[0].in_days} days`}.`;
   }
-  return lines.join("\n\n");
+  const w = d.weather;
+  if ("now" in w && w.now && w.today && w.today.rain_chance >= 50) points.push("Take an umbrella, rain is likely.");
+  const c = d.calendar;
+  if ("today" in c && c.today && c.today.length === 0) points.push("Your calendar is free today.");
+  return [headline, ...points.slice(0, 3).map((p) => `- ${p}`)].join("\n");
 }

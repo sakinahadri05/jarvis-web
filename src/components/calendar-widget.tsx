@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { CalendarIcon } from "./icons";
 
 type CalEvent = { title: string; start: string; end: string; allDay: boolean; calendar: string; location?: string };
 type Data = { configured: false } | { configured: true; today: string; timeZone: string; events: CalEvent[]; error?: undefined } | { configured: true; error: string };
@@ -24,61 +25,65 @@ export function CalendarWidget() {
     };
   }, []);
 
-  if (!data) return <div className="hud-panel h-28 animate-pulse" aria-busy="true" />;
+  if (!data) return <div className="rail-row"><div className="h-10 animate-pulse rounded-md bg-fill" aria-busy="true" /></div>;
 
   return (
-    <section className="hud-panel p-4">
-      <h2 className="hud-label">Calendar</h2>
-      {!data.configured ? (
-        <p className="mt-2 text-sm text-muted">
-          Apple Calendar is not connected.{" "}
-          <Link href="/connections" className="text-accent hover:underline">
-            Set it up
-          </Link>
-        </p>
-      ) : "error" in data && data.error ? (
-        <p className="mt-2 text-sm text-danger">{data.error}</p>
-      ) : "events" in data ? (
-        <Days today={data.today} tz={data.timeZone} events={data.events} />
-      ) : null}
-    </section>
+    <div className="rail-row flex gap-3">
+      <span className="grid w-7 shrink-0 place-items-start justify-center pt-0.5 text-muted" aria-hidden>
+        <CalendarIcon className="size-[18px]" />
+      </span>
+      <div className="min-w-0 flex-1">
+        {!data.configured ? (
+          <p className="text-sm text-muted">
+            Calendar not connected.{" "}
+            <Link href="/connections" className="text-accent hover:underline">
+              Set up
+            </Link>
+          </p>
+        ) : "error" in data && data.error ? (
+          <p className="text-sm text-danger">{data.error}</p>
+        ) : "events" in data ? (
+          <Agenda today={data.today} tz={data.timeZone} events={data.events} />
+        ) : null}
+      </div>
+    </div>
   );
 }
 
-function Days({ today, tz, events }: { today: string; tz: string; events: CalEvent[] }) {
+function Agenda({ today, tz, events }: { today: string; tz: string; events: CalEvent[] }) {
   const dayOf = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(iso));
-  const days = Array.from({ length: DAYS }, (_, i) => addDays(today, i));
+  // School exams and submissions already have their own row; the "Schule (Saki)" calendar only mirrors them.
+  const own = events.filter((e) => !/^Schule \((Saki|Jarvis)\)$/.test(e.calendar));
+  const on = (day: string) =>
+    own.filter((e) =>
+      e.allDay ? e.start <= day && day < e.end : dayOf(e.start) <= day && day <= dayOf(new Date(Date.parse(e.end) - 1).toISOString()),
+    );
   const [now] = useState(() => Date.now());
+  const todays = on(today).filter((e) => e.allDay || Date.parse(e.end) >= now);
+  const next = todays.length ? { label: "Today", list: todays } : nextDay();
+
+  function nextDay() {
+    for (let i = 1; i < DAYS; i++) {
+      const list = on(addDays(today, i));
+      if (list.length) return { label: label(addDays(today, i), i), list };
+    }
+    return null;
+  }
+
+  if (!next) return <p className="text-sm text-muted">Nothing planned for the next days.</p>;
   return (
-    <div className="mt-2 flex flex-col gap-3">
-      {days.map((day, i) => {
-        const list = events.filter((e) =>
-          e.allDay ? e.start <= day && day < e.end : dayOf(e.start) <= day && day <= dayOf(new Date(Date.parse(e.end) - 1).toISOString()),
-        );
-        if (i > 0 && list.length === 0) return null;
-        return (
-          <div key={day}>
-            <p className="text-xs uppercase tracking-wider text-muted">{label(day, i)}</p>
-            {list.length === 0 ? (
-              <p className="mt-1 text-sm text-muted">Nothing planned.</p>
-            ) : (
-              <ul className="mt-1 flex flex-col gap-1">
-                {list.map((e, j) => {
-                  const past = !e.allDay && Date.parse(e.end) < now;
-                  return (
-                    <li key={j} className={`flex gap-2 text-sm ${past ? "opacity-40" : ""}`}>
-                      <span className="w-11 shrink-0 tabular-nums text-accent">{e.allDay ? "all day" : time(e.start, tz)}</span>
-                      <span className="min-w-0 truncate" title={[e.title, e.location, e.calendar].filter(Boolean).join(" · ")}>
-                        {e.title}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-        );
-      })}
+    <div>
+      {next.label !== "Today" && <p className="text-sm text-muted">Nothing left today.</p>}
+      <p className="text-xs text-muted">{next.label}</p>
+      <ul className="mt-0.5 space-y-0.5">
+        {next.list.slice(0, 3).map((e, j) => (
+          <li key={j} className="flex gap-2 text-sm" title={[e.title, e.location, e.calendar].filter(Boolean).join(" · ")}>
+            <span className="w-12 shrink-0 whitespace-nowrap tabular-nums text-muted">{e.allDay ? "All day" : time(e.start, tz)}</span>
+            <span className="min-w-0 truncate">{e.title}</span>
+          </li>
+        ))}
+        {next.list.length > 3 && <li className="text-xs text-muted">+{next.list.length - 3} more</li>}
+      </ul>
     </div>
   );
 }

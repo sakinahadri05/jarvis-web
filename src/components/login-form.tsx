@@ -25,7 +25,7 @@ export function LoginForm() {
         setBusy(false);
         return;
       }
-      router.replace("/");
+      router.replace("/briefing");
       router.refresh();
     } catch {
       setError("Could not reach the login server. Check your internet connection and Supabase URL.");

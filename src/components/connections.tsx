@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { ThemeToggle } from "./theme-toggle";
 
 type Source = "moodle" | "teams";
 
@@ -192,24 +191,7 @@ export function Connections() {
   const reload = useCallback(async () => setStatus(await load()), [load]);
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 p-3 sm:p-5">
-      <header className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Link href="/" className="logo text-xl">
-            SAKI
-          </Link>
-          <span className="hud-label">Connections</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <Link
-            href="/"
-            className="rounded-lg border border-line px-3 py-1.5 text-sm text-muted transition-colors hover:border-accent/40 hover:text-foreground"
-          >
-            ← Back to chat
-          </Link>
-        </div>
-      </header>
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-3 py-5 sm:px-5">
 
       {error && (
         <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-danger">

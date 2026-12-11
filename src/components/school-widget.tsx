@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { autoSyncSchoolCalendar, daysUntil, fetchSchool, fmtDate, relDay, type SchoolData } from "./school-utils";
+import { autoSyncSchoolCalendar, daysUntil, fetchSchool, relDay, type SchoolData } from "./school-utils";
+import { SchoolIcon } from "./icons";
 
 /** Small "what's next at school" panel for the dashboard sidebar. */
 export function SchoolWidget() {
@@ -22,50 +23,49 @@ export function SchoolWidget() {
   }, []);
 
   if (failed) return null;
-  if (!data) return <div className="hud-panel h-28 animate-pulse" aria-busy="true" />;
+  if (!data)
+    return (
+      <div className="rail-row">
+        <div className="h-10 animate-pulse rounded-md bg-fill" aria-busy="true" />
+      </div>
+    );
 
   const connected = data.sources.moodle || data.sources.teams;
   const nextExam = data.exams.find((e) => !e.past && e.date);
   const pending = data.tasks.filter((t) => t.state !== "done");
   const overdue = pending.filter((t) => t.state === "overdue").length;
-  const next = pending.filter((t) => t.due).slice(0, 3);
+  const next = pending.find((t) => t.due && t.state === "open");
 
   return (
-    <Link href="/school" className="hud-panel block p-4 transition-colors hover:border-accent/40">
-      <div className="flex items-center justify-between">
-        <span className="hud-label">School</span>
-        <span className="text-xs text-muted">Open →</span>
-      </div>
-      {!connected ? (
-        <p className="mt-2 text-sm text-muted">Not connected yet. Set it up under Connections.</p>
-      ) : (
-        <>
-          {nextExam?.date && (
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-semibold text-accent tabular-nums">{daysUntil(nextExam.date)}</span>
-              <span className="text-sm text-muted">
-                days to <span className="text-foreground">{nextExam.id}</span> {nextExam.subject} ({fmtDate(nextExam.date)})
+    <div className="rail-row">
+      <Link href="/school" className="group -m-1.5 flex gap-3 rounded-lg p-1.5 transition-colors hover:bg-fill">
+        <span className="grid w-7 shrink-0 justify-center pt-0.5 text-muted" aria-hidden>
+          <SchoolIcon className="size-[18px]" />
+        </span>
+        <span className="min-w-0 flex-1">
+          {!connected ? (
+            <span className="block text-sm text-muted">Not connected yet.</span>
+          ) : (
+            <>
+              <span className="block text-sm">
+                {nextExam?.date ? (
+                  <>
+                    <span className="font-medium tabular-nums">{daysUntil(nextExam.date)} days</span>{" "}
+                    <span className="text-muted">to {nextExam.subject} exam</span>
+                  </>
+                ) : (
+                  <span className="text-muted">No exams coming up</span>
+                )}
               </span>
-            </div>
+              <span className="block text-xs text-muted">
+                {pending.length} open
+                {overdue > 0 && <span className="text-danger"> · {overdue} overdue</span>}
+                {next?.due && <span> · next {relDay(next.due)}</span>}
+              </span>
+            </>
           )}
-          <p className="mt-1 text-sm">
-            {pending.length} open
-            {overdue > 0 && <span className="text-danger"> · {overdue} overdue</span>}
-          </p>
-          {next.length > 0 && (
-            <ul className="mt-2 flex flex-col gap-1 text-xs text-muted">
-              {next.map((t) => (
-                <li key={t.key} className="flex justify-between gap-2">
-                  <span className="truncate">
-                    {t.subject}: {t.title}
-                  </span>
-                  <span className={`shrink-0 ${t.state === "overdue" ? "text-danger" : ""}`}>{relDay(t.due!)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
-    </Link>
+        </span>
+      </Link>
+    </div>
   );
 }

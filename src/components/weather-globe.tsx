@@ -248,7 +248,7 @@ export default function WeatherGlobe({ home, onClose }: { home?: Coords; onClose
       className="theme-dark fixed inset-0 z-50 flex flex-col bg-[#08080a] text-foreground"
     >
       {/* Top bar */}
-      <div className="relative z-10 flex flex-wrap items-center gap-2 border-b border-line-soft bg-[#08080a]/80 px-3 py-2 backdrop-blur sm:px-5">
+      <div className="relative z-10 flex flex-wrap items-center gap-2 border-b border-line-soft bg-[#08080a]/80 px-3 pb-2 pt-[calc(0.5rem+var(--safe-top))] backdrop-blur sm:px-5">
         <span className="hud-label mr-2 hidden sm:inline">Weather · Earth</span>
         <PlaceSearch inputRef={searchRef} onPick={(p) => select({ lat: p.lat, lon: p.lon, name: placeLabel(p) })} />
         <button

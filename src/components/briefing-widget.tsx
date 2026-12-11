@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import type { Briefing } from "@/lib/jarvis/briefing";
 import { Markdown } from "./markdown";
 
-type Briefing = { day: string; content: string; conversationId: string | null; createdAt: string };
+export type { Briefing };
 
 const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -12,11 +14,30 @@ export function openConversationInChat(id: string) {
   window.dispatchEvent(new CustomEvent("jarvis:open-conversation", { detail: id }));
 }
 
-/** Today's morning briefing on the dashboard. Written by the morning cron, or here on first visit of the day. */
-export function BriefingWidget() {
+/* The full-screen briefing shows once a day (and after every login); this remembers that it was seen. */
+const SEEN_KEY = "jarvis.briefingSeen";
+const localDay = () => new Intl.DateTimeFormat("en-CA").format(new Date());
+
+export function markBriefingSeen() {
+  try {
+    localStorage.setItem(SEEN_KEY, localDay());
+  } catch {
+    // Private mode: it just shows again next time.
+  }
+}
+
+export function briefingSeenToday(): boolean {
+  try {
+    return localStorage.getItem(SEEN_KEY) === localDay();
+  } catch {
+    return true;
+  }
+}
+
+/** Today's briefing: loads the stored one, or asks the server to write it. */
+export function useTodayBriefing() {
   const [briefing, setBriefing] = useState<Briefing | null>(null);
   const [status, setStatus] = useState<"loading" | "writing" | "ready" | "error">("loading");
-  const [expanded, setExpanded] = useState(false);
 
   async function create(force: boolean) {
     setStatus("writing");
@@ -53,6 +74,14 @@ export function BriefingWidget() {
       cancelled = true;
     };
   }, []);
+
+  return { briefing, status, create };
+}
+
+/** Today's morning briefing on the dashboard. Written by the morning cron, or here on first visit of the day. */
+export function BriefingWidget() {
+  const { briefing, status, create } = useTodayBriefing();
+  const [expanded, setExpanded] = useState(false);
 
   const day = briefing
     ? new Date(`${briefing.day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })
@@ -96,9 +125,14 @@ export function BriefingWidget() {
             <Markdown>{briefing.content}</Markdown>
           </div>
           <div className="mt-2 flex items-center justify-between text-xs">
-            <button onClick={() => setExpanded((v) => !v)} className="text-accent hover:underline">
-              {expanded ? "Show less" : "Read all"}
-            </button>
+            <span className="flex items-center gap-3">
+              <button onClick={() => setExpanded((v) => !v)} className="text-accent hover:underline">
+                {expanded ? "Show less" : "Read all"}
+              </button>
+              <Link href="/briefing" className="text-muted transition-colors hover:text-accent">
+                Full screen
+              </Link>
+            </span>
             {briefing.conversationId && (
               <button
                 onClick={() => openConversationInChat(briefing.conversationId!)}
