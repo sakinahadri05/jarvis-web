@@ -8,7 +8,7 @@ import { displayName } from "./app-header";
 import { markBriefingSeen, useTodayBriefing } from "./briefing-widget";
 import { ArrowIcon, CalendarIcon, ChevronIcon, SchoolIcon } from "./icons";
 import { weatherIcon } from "./weather-icons";
-import { pickVoice, saveVoiceSettings, speak, speechSupported, useVoices, useVoiceSettings } from "./speech";
+import { canReadAloud, saveVoiceSettings, say, useAzure, useVoices, useVoiceSettings, type AzureVoice } from "./speech";
 
 // Full-screen briefing, like a lock screen: clock, Saki's headline, and tiles to explore the day.
 // Shown after login and on the first visit of each day. Any key or a click on the background goes home.
@@ -93,6 +93,7 @@ export function BriefingScreen() {
   const autoRef = useRef(false);
   const voiceSettings = useVoiceSettings();
   const voices = useVoices();
+  const azureState = useAzure();
 
   const time = useSyncExternalStore(subscribeTick, timeNow, () => "");
   const date = useSyncExternalStore(subscribeTick, dateNow, () => "");
@@ -166,7 +167,7 @@ export function BriefingScreen() {
 
   function startSpeaking() {
     stopRef.current?.();
-    stopRef.current = speak(script, voiceSettings, pickVoice(voices, voiceSettings.voiceURI), {
+    stopRef.current = say(script, voiceSettings, voices, {
       onStart: () => setSpeech("playing"),
       onEnd: () => setSpeech("idle"),
       onBlocked: () => setSpeech("blocked"),
@@ -179,9 +180,12 @@ export function BriefingScreen() {
   }
 
   // Read the briefing aloud by itself once it is there (if the browser allows it; otherwise "Tap to listen").
-  const voicesReady = voices.length > 0 || !voiceSettings.voiceURI;
+  const voicesReady =
+    voiceSettings.engine === "azure" && azureState.status !== "off"
+      ? azureState.status === "ready"
+      : voices.length > 0 || !voiceSettings.voiceURI;
   useEffect(() => {
-    if (!script || !name || !voiceSettings.auto || !voicesReady || autoRef.current || !speechSupported()) return;
+    if (!script || !name || !voiceSettings.auto || !voicesReady || autoRef.current || !canReadAloud()) return;
     const t = setTimeout(() => {
       autoRef.current = true;
       startSpeaking();
@@ -195,7 +199,7 @@ export function BriefingScreen() {
         <header className="flex h-12 items-center justify-between gap-3">
           <span className="logo text-sm">SAKI</span>
           <div className="flex items-center gap-1">
-            {speechSupported() && script && (
+            {canReadAloud() && script && (
               <SpeechControls
                 playing={speech === "playing"}
                 onToggle={() => (speech === "playing" ? stopSpeaking() : startSpeaking())}
@@ -299,12 +303,33 @@ function SpeakerIcon({ className = "" }: { className?: string }) {
   );
 }
 
+const DEVICE = "device";
+const SAMPLE = "Hi, I'm Saki. This is how your briefing will sound.";
+
+/** Azure locales for the language picker: English first, then alphabetical. */
+function languagesOf(voices: AzureVoice[]) {
+  const seen = new Map<string, string>();
+  voices.forEach((v) => seen.set(v.locale, v.localeName));
+  return [...seen.entries()].sort(
+    ([a, an], [b, bn]) => Number(b.startsWith("en")) - Number(a.startsWith("en")) || an.localeCompare(bn),
+  );
+}
+
 function SpeechControls({ playing, onToggle }: { playing: boolean; onToggle: () => void }) {
   const settings = useVoiceSettings();
-  const voices = useVoices();
+  const deviceVoices = useVoices();
+  const az = useAzure();
   const [open, setOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
-  const current = voices.find((v) => v.voiceURI === settings.voiceURI) ?? voices[0];
+
+  const azureOn = az.status === "ready" && az.voices.length > 0;
+  const usingAzure = azureOn && settings.engine === "azure";
+  const azureVoiceId = settings.azureVoice ?? az.defaultVoice;
+  const azureVoice = az.voices.find((v) => v.id === azureVoiceId);
+  const [langPick, setLangPick] = useState<string | null>(null);
+  const language = langPick ?? (usingAzure ? (azureVoice?.locale ?? "en-US") : DEVICE);
+  const languages = azureOn ? languagesOf(az.voices) : [];
+  const currentDevice = deviceVoices.find((v) => v.voiceURI === settings.voiceURI) ?? deviceVoices[0];
 
   useEffect(() => {
     if (!open) return;
@@ -313,10 +338,20 @@ function SpeechControls({ playing, onToggle }: { playing: boolean; onToggle: () 
     return () => document.removeEventListener("pointerdown", onDown);
   }, [open]);
 
-  function preview(uri: string | null, rate = settings.rate) {
-    const next = { ...settings, voiceURI: uri, rate };
-    speak("Hi, I'm Saki. This is how your briefing will sound.", next, pickVoice(voices, uri));
+  function choose(patch: Parameters<typeof saveVoiceSettings>[0]) {
+    saveVoiceSettings(patch);
+    say(SAMPLE, { ...settings, ...patch }, deviceVoices);
   }
+
+  const voiceOptions =
+    language === DEVICE
+      ? deviceVoices.map((v) => ({ id: v.voiceURI, label: `${v.name} (${v.lang})` }))
+      : az.voices
+          .filter((v) => v.locale === language)
+          .map((v) => ({ id: v.id, label: `${v.name} · ${v.gender}${v.multilingual ? " · multilingual" : ""}` }));
+  const selectedVoice = language === DEVICE ? (currentDevice?.voiceURI ?? "") : usingAzure && azureVoice?.locale === language ? azureVoiceId : "";
+
+  const field = "mt-1 w-full rounded-lg border border-line bg-inset px-2 py-2 text-base outline-none focus:border-accent/50";
 
   return (
     <div ref={boxRef} className="relative flex items-center">
@@ -348,21 +383,35 @@ function SpeechControls({ playing, onToggle }: { playing: boolean; onToggle: () 
         <ChevronIcon className={`size-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="menu-pop absolute right-0 top-full z-40 mt-1.5 w-[min(18rem,calc(100vw-2rem))] space-y-4 rounded-xl border border-line bg-surface p-4 text-sm shadow-lg">
+        <div className="menu-pop absolute right-0 top-full z-40 mt-1.5 w-[min(20rem,calc(100vw-2rem))] space-y-4 rounded-xl border border-line bg-surface p-4 text-sm shadow-lg">
+          {azureOn && (
+            <label className="block">
+              <span className="text-xs text-muted">Language</span>
+              <select value={language} onChange={(e) => setLangPick(e.target.value)} className={field}>
+                {languages.map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+                <option value={DEVICE}>Voices on this device</option>
+              </select>
+            </label>
+          )}
           <label className="block">
-            <span className="text-xs text-muted">Voice</span>
+            <span className="text-xs text-muted">Voice{azureOn && language !== DEVICE ? " · Microsoft" : ""}</span>
             <select
-              value={current?.voiceURI ?? ""}
-              onChange={(e) => {
-                saveVoiceSettings({ voiceURI: e.target.value });
-                preview(e.target.value);
-              }}
-              className="mt-1 w-full rounded-lg border border-line bg-inset px-2 py-2 text-base outline-none focus:border-accent/50"
+              value={selectedVoice}
+              onChange={(e) =>
+                language === DEVICE
+                  ? choose({ engine: "device", voiceURI: e.target.value })
+                  : choose({ engine: "azure", azureVoice: e.target.value })
+              }
+              className={field}
             >
-              {voices.length === 0 && <option value="">Default voice</option>}
-              {voices.map((v) => (
-                <option key={v.voiceURI} value={v.voiceURI}>
-                  {v.name} ({v.lang})
+              {!selectedVoice && <option value="">Choose a voice…</option>}
+              {voiceOptions.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.label}
                 </option>
               ))}
             </select>
@@ -378,7 +427,7 @@ function SpeechControls({ playing, onToggle }: { playing: boolean; onToggle: () 
               step={0.1}
               value={settings.rate}
               onChange={(e) => saveVoiceSettings({ rate: Number(e.target.value) })}
-              onPointerUp={() => preview(settings.voiceURI)}
+              onPointerUp={(e) => say(SAMPLE, { ...settings, rate: Number(e.currentTarget.value) }, deviceVoices)}
               className="mt-2 w-full accent-[var(--accent)]"
             />
           </label>
@@ -392,8 +441,11 @@ function SpeechControls({ playing, onToggle }: { playing: boolean; onToggle: () 
             />
           </label>
           <p className="text-xs leading-relaxed text-muted">
-            More natural voices: on iPhone go to Settings → Accessibility → Spoken Content → Voices → English and download
-            an &quot;Enhanced&quot; or &quot;Premium&quot; voice. It then shows up here.
+            {az.status === "off"
+              ? "Natural Microsoft voices are not set up yet (AZURE_SPEECH_KEY and AZURE_SPEECH_REGION in Vercel)."
+              : azureOn
+                ? "The briefing is in English: English or “multilingual” voices sound best."
+                : "Loading voices…"}
           </p>
         </div>
       )}

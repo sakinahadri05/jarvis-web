@@ -50,6 +50,7 @@ Then put your values into `.env.local`:
 | `OPENROUTER_API_KEY` | OpenRouter key. **Server only.** Never give it a `NEXT_PUBLIC_` prefix. |
 | `OPENROUTER_MODEL` | Optional. Default `anthropic/claude-haiku-5.5`. Must support tool calling. |
 | `OPENROUTER_IMAGE_MODEL` | Optional. Default `google/gemini-3.1-flash-image`. OpenRouter requires at least $1 credit for image output. |
+| `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` | Optional. Azure AI Speech key + region (e.g. `switzerlandnorth`) for natural read-aloud voices. Without them the device voices are used. **Server only.** |
 | `ICLOUD_USERNAME` | Optional, Apple Calendar: your Apple ID e-mail. |
 | `ICLOUD_APP_PASSWORD` | Optional, Apple Calendar: an **app-specific password** (appleid.apple.com → Sign-In and Security). **Server only.** |
 | `ICLOUD_DEFAULT_CALENDAR` | Optional, name of the calendar new events go into. Default: the first one. |
