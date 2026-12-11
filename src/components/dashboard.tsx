@@ -25,12 +25,12 @@ export function Dashboard() {
   if (!seenBriefing) return null;
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-3rem-1px-var(--safe-top))] w-full max-w-6xl flex-col px-3 pt-3 pb-[max(0.75rem,var(--safe-bottom))] sm:px-5 sm:pt-4">
+    <div className="mx-auto flex h-[calc(100dvh-3rem-1px-var(--safe-top))] w-full max-w-6xl flex-col overflow-y-auto px-3 pt-3 pb-[max(0.75rem,var(--safe-bottom))] sm:px-5 sm:pt-4 md:overflow-visible">
       <ChatPanel
         coords={location.coords}
         sidebarTop={
           <section>
-            <h2 className="rail-label">Today</h2>
+            <h2 className="rail-label hidden md:block">Today</h2>
             <div className="divide-y divide-line-soft rounded-xl border border-line bg-surface">
               <WeatherWidget location={location} />
               <CalendarWidget />

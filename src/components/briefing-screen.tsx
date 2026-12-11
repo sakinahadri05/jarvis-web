@@ -176,7 +176,7 @@ export function BriefingScreen() {
         </section>
 
         {/* Tiles */}
-        <section className="mt-8 grid gap-3 md:grid-cols-3">
+        <section className="mt-8 grid grid-cols-1 gap-3 md:grid-cols-3">
           <Tile className="md:col-span-2" delay={60}>
             {preparing ? <Skeleton /> : <WeatherTile w={data?.weather} />}
           </Tile>

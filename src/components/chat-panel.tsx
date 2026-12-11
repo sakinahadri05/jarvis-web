@@ -310,29 +310,32 @@ export function ChatPanel({ coords, sidebarTop }: { coords?: Coords; sidebarTop:
   );
 
   return (
-    <div className="grid min-h-0 flex-1 gap-5 md:grid-cols-[260px_minmax(0,1fr)]">
-      <aside className="flex min-h-0 min-w-0 flex-col gap-5">
-        <button
-          onClick={newConversation}
-          className="flex items-center justify-center gap-2 rounded-lg border border-line py-2 text-sm text-foreground transition-colors hover:bg-fill"
-        >
-          <PlusIcon className="size-4" />
-          New chat
-        </button>
-        {sidebarTop}
-        <button
-          onClick={() => setShowHistory((v) => !v)}
-          className="rounded-lg py-1.5 text-sm text-muted transition-colors hover:bg-fill hover:text-foreground md:hidden"
-          aria-expanded={showHistory}
-        >
-          {showHistory ? "Hide chats" : "Show chats"}
-        </button>
-        <div className={`${showHistory ? "flex max-h-64" : "hidden"} min-h-0 min-w-0 flex-1 md:flex md:max-h-none`}>
+    <div className="flex min-h-0 flex-1 flex-col gap-3 md:grid md:grid-cols-[260px_minmax(0,1fr)] md:gap-5">
+      {/* Phone: a compact strip above the chat. Desktop: the full left rail. */}
+      <aside className="flex min-w-0 shrink-0 flex-col gap-3 md:min-h-0 md:shrink md:gap-5">
+        <div className="flex gap-2">
+          <button
+            onClick={newConversation}
+            className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-line py-2 text-sm text-foreground transition-colors hover:bg-fill"
+          >
+            <PlusIcon className="size-4" />
+            New chat
+          </button>
+          <button
+            onClick={() => setShowHistory((v) => !v)}
+            className="flex-1 rounded-lg border border-line py-2 text-sm text-muted transition-colors hover:bg-fill hover:text-foreground md:hidden"
+            aria-expanded={showHistory}
+          >
+            {showHistory ? "Hide chats" : "Chats"}
+          </button>
+        </div>
+        <div className={`${showHistory ? "flex max-h-48" : "hidden"} min-h-0 min-w-0 md:flex md:max-h-none md:flex-1 md:order-last`}>
           {history}
         </div>
+        {sidebarTop}
       </aside>
 
-      <section className="hud-panel flex min-h-[60dvh] flex-col md:min-h-0">
+      <section className="hud-panel flex min-h-[22rem] flex-1 flex-col md:min-h-0">
         <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
           {loadingHistory ? (
             <p className="text-sm text-muted">Loading conversation...</p>
