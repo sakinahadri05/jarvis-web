@@ -123,7 +123,7 @@ export function BriefingScreen() {
   const note = briefing ? parseNote(briefing.content) : null;
 
   return (
-    <div ref={rootRef} onClick={onBackgroundClick} className="briefing-screen fixed inset-0 overflow-y-auto bg-background">
+    <div ref={rootRef} onClick={onBackgroundClick} className="briefing-screen fixed inset-0 overflow-x-hidden overflow-y-auto bg-background">
       <div className="mx-auto flex min-h-full w-full max-w-5xl flex-col px-4 pb-20 pt-[calc(0.75rem+var(--safe-top))] sm:px-8">
         <header className="flex h-12 items-center justify-between gap-3">
           <span className="logo text-sm">SAKI</span>
@@ -210,7 +210,7 @@ export function BriefingScreen() {
 
 function Tile({ className = "", delay, children }: { className?: string; delay: number; children: ReactNode }) {
   return (
-    <section className={`tile rise hud-panel p-5 ${className}`} style={{ animationDelay: `${delay}ms` }}>
+    <section className={`tile rise hud-panel min-w-0 p-5 ${className}`} style={{ animationDelay: `${delay}ms` }}>
       {children}
     </section>
   );
